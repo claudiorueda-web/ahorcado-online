@@ -165,18 +165,28 @@
 const $app = document.getElementById('app');
 const $aviso = document.getElementById('aviso');
 const ABC = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
-const IDEAS = [
+// En cada ronda salen 3 ideas: una de ellas siempre es de las "con historia".
+const GENERALES = [
   '¿Cuál es tu comida favorita?', '¿A dónde viajarías mañana mismo?', '¿Qué superpoder elegirías?',
-  '¿Cuál es tu película favorita?', '¿Qué animal serías?', '¿Qué canción te sabes completa?',
-  '¿Qué te da miedo en secreto?', '¿Cuál fue tu primer trabajo?', '¿Qué fecha nunca olvidas?',
-  '¿Cuál es tu palabra favorita?', '¿Qué serie volverías a ver?', '¿Cómo se llamaba tu primera mascota?',
-  '¿Qué harías con un millón?', '¿Qué canción te recuerda a alguien?',
+  '¿Cuál es tu película favorita?', '¿Qué canción te sabes completa?', '¿Qué te da miedo en secreto?',
+  '¿Cuál fue tu primer trabajo?', '¿Cuál es tu palabra favorita?', '¿Qué serie volverías a ver?',
+  '¿Cómo se llamaba tu primera mascota?', '¿Qué harías con un millón?', '¿Cuál es tu postre favorito?',
+  '¿Qué lugar te hace feliz?', '¿Cuál es tu bebida favorita?', '¿Qué color te define?',
+  '¿Qué emoji usas más?', '¿Qué estación del año prefieres?', '¿Qué animal serías?',
+  '¿Qué haces cuando no puedes dormir?', '¿Qué olor te trae recuerdos?',
 ];
-IDEAS.splice(4, 0, '¿Qué apodo nunca vas a olvidar?');
+const CON_HISTORIA = [
+  '¿Qué fecha nunca olvidas?', '¿Qué apodo nunca vas a olvidar?', '¿Qué canción te dedicaron alguna vez?',
+  '¿Qué animal te recuerda a alguien?', '¿Qué es lo más loco que te pasó visitando a alguien?',
+  '¿Qué canción le dedicaste a alguien?', '¿Qué música te recuerda a alguien?',
+  '¿Cuántas veces hacen falta para no olvidar a alguien?', '¿Qué materia te recuerda a alguien?',
+  '¿Qué otro animal te recuerda a alguien?',
+];
+const IDEAS = CON_HISTORIA.flatMap((h, i) => [GENERALES[(i * 2) % GENERALES.length], h, GENERALES[(i * 2 + 1) % GENERALES.length]]);
 
 // ---------- detalles escondidos ----------
 // Frases cifradas: solo se pueden leer escribiendo la palabra correcta en el juego.
-const SECRETOS = ["9Huw0a3jbz9O0sJG.M5MdKwq577kRVXD7mPCIv2W6EnfYxoXyp6rOBAvOQDTVs0Ns67CaSN4HAxLvARPqtBVquBKAXc/2+N1abYRT","M1nSG3Z6Guac5uHX.82bbP5Zg+z9pGATZGJuSjk1BBFVlvd1UxxlK5KUmQKPk7tmCNDU9xQoFGPoFlp8PHD9G5z/Kp9mnbrmF6a2s","fOpNw+xb3Vvm21nx.7/amghvwtm42RVXYIJSz6U25ri0+gI4xC56PjznKi/pemuykhgN3S+nfphDIXIvhcJ48qRaJDBqr0fHDHVv9x5H70uVO","4GCHiAeOazq+jPtT.gtioXcPdnD+yB8nroujh9KAjyiwjFODw1gM0H8vv+2J+M/UNkl86VheGvQE6dWPpVutnJpnyDDBu7mnuEG3Xa5lhAPhH","YQtxDe5VyZeLRQCO.FswdbDAH2iI1GvH5KjRmJ7T/hMzQ5JjyYkQ0IBn72CPaZiNjp1DnO2ZDJHi6lJhAG9KIadx2","x7wxQuhAHzIJsjzJ.SsmZpX03yTgit4DV22AyjNiam6WbXfYl+i3TabjDyllpCdv7KjeiX4tbRxGJma/bmtopm4Ya","zScvXsDXGZZRaZPx.2mMvtDW+UR8n/T7Eemmbt9dP+NzZMxKwnVWy8WQojlg7v67r6ga6/tQCvTuKySQ1enijh9n3zaNh94Xpyo21"];
+const SECRETOS = ["zvPsGB1Mf08LUCS9.uy4ZhuY6IIhDXjf2mrvWI9T1XLgkoJuylQNj58QwHrf5nzDiALBa/AggNf8FJdNmuSnHAWNpXVuCEB29JABn","hpiMJA7FKm27x1LK.r6lYXAJaRTD/cN2IDNBI67KZr3fm/Mp6nagvUFfWxW8tZAJQlAeV7i5fwiGP0mvenLhZ3aBfMIMz/o5EDia+","twwczNE9qVKp4HQR.ql/t43ufqKPth6+31d0Z3lrxKsCdxCh7mabI+lbuGWP1t6FF9CB7tcu8uTSj8X+ajoo4/GC7Viyy/9B4/iIhtXqTSHtc","DQEYndyMUP+amVXF.p8YutawR1ghjk00s0GJmKpzbP3npNL5oGVZCHHx4dl+ArzbLuPRfkJbhkO6qKvGdMVZBEz5087ZzYDXStH/F5h+Js3en","uBhsa9qnJ54GhZMP.tbY2ogqbFAKoMOZQnXChUl1ckExF9+z5VFVCm+wH8/L8Hvbb74zh0Ns0ZThaTfP8YjCgPMry","aCYvdh1Fw+OwSUJU.JBD9BYrhnW2t8FahYtFqWG1BXMLuHvC7YFB6c1uC9+lV3lZKGA7cZy8lAKqqjgm/sI2KWJ1W","Cu0HlftdE0EfZcsw.MMrjxpJfZiaFb5v+hOqZcq9rDW9rwA/Tq0lGfGy6Xg8+2ScTHuyuKd+Z7H4pS5fegysAyHnkcULsl1sCC/S3","s6YQYCSD/tIvMzRG.+GzlspdygRbVcSu7O/TPmGeeqTbwR/aKrEkpUX17dAjOQPSXpAdxlgjeBuVWYNWyPXs3EV5XiDwDqT/iGvaNZBTvtW/BImGevArgSK13OigOqqAKg2qNkLk=","jPz2CXORmcF4d+Js.9bdfBZd30YLBUVENyGiv15J6AzLwFkUKSRsT4CvAM+fpkaXyfyQL+0iV90XmQeR3dCk1dm5nmBhxYUtSd23CXXQvkLpYYJ3SXuxd2yTqjvodPrxFDX9X7BM=","j7pPvsUVq9HZpNZx./4Vlfsn/xFSpFjLwF8uRevlGTTn8Ecl+znfazMs+4tX6iTFr4C2TWv+FST0KjeUB223PLADisbtsgzRrZ9x8chmy1B33bQ0=","P4+Ieo5zFQCCF+Mi.2ZxGQjFayditghczFxf13CGp10pXrw6WKmMqkgxlFf5Mzbydr4hJCo77E92ExYy97HNt5qHlGmp69Vq4wmhJgPW5PJxfAjc=","KgXf66UjphMz83HW.WLOIfrt07FYkjzfddaCpX6Xq5HtNkWGIVmPA46cdCE4j2ZXNoVZNcegIuZ+MIlOiWdCJcgW9qobBAu3mxqNauhmWbmtkDpE=","v373xSGgeh4Rjwkz.2+ioPbMVraNcdimm3vNDd/5Nub5f2gDExmpyiLHO72G4BWbYt96qbY/39TNZfFKdB4bF/HP9zo8alY00O+g=","5fnVTgpbiyPJ0x6M.hOJRntt8vGk8g2nREtLZsWhqqUivZHMCMwIv5toBKniKdhjJ/FsQRfkxCZtuKP7nTJNxCdpneo/PtEaIkrA=","1gx4Zi4TOBkQ8OfG.+knqkabPL2x9BraM9vdFIiOOi1nrNqIobM1aHI+jgxwlfUvDbecbaIf8zZH4bRnhQJEad5De4YFr/swagRNzkmVTdA2FfkozBQgmE/0AdfPrfAjvjn8=","+8k0HQ9l04xIRArA.Rx46n6yrZjwvTSXd5FZ12g5upNmO0O4+K+Q5JRvebTPOrvpf98t+Bfw8VpFltG7DsCyXK+1UjyR/L8MalNcbm0HdQxW6Ctxe2yxTXmRZcJRLFUD9YAQ=","wwAkeQrF56rWaATp.+kGqySPA9LZQMcobfl6vW4PgcB5z3TLRyar/vCruTYjgHxWovFuKUQGFFx1606Y5FOPnYg0lZ3mNtf7SS3EL2F19Us3VYWE+xfAJPq+QVGfpsY0iZXA=","XCmTJVCEeQ0lbuOJ.0IsOTXoDvILXFCtg5ur4CjFqWnESVXhj63tJXpGF6GbQ+IpFpsV9qUtZzb/dIhcAtxjGgkS5TsLqwxKjeyT7VF/ONrm5iuKUu/QS97ZyxSlx0mT3KQk=","GOHl+uoDsfbIU7QP.VSc9bue0xO9/BhlFCSJjria+YoDTYI2Ns03EUd3c3Lr+0wXWK54TTNWdx91M+erKOFZAmXknk1m1PUCHXJE1GNlOHqVQOzNMP1LuCXG7zBZduPc4SJY=","8dbDn8pFNR5Uh1/1.GaCdOGoXezWPFiSOCy4Kb/iRnopWJJtDafPRjJb/a1D8zOMyFFUczLY/o1xQjoYFJX3Gl0nCjclS400hFKiTPv2u2XU8ImZfH/tqO0pG","LYML2eL2RovFPwYZ.zbF7domiPp5OPV+6nc9eAEALhyQbtsZeB7GvIswFfB5KvnuRpzW19moQnblDmFt5FxNMxn8Xv4/es4YNrPZ9b2g7AsHZEMnyPzNrwaEQ","u+xwEgmfg4nt1WkG.5tknGkGtUwK+rHu0GZP/Ha2Fvi0rbtF392j5+7alzgh98ofwmVnbtmUdB9au6DaawCav2lo0Q9jnUopdCOhHHoHBhPOj0UkTXpezoeEDf23za1zUIYOlzoP7GdLlQuBPrg==","7VSg/TwfAQhI7BAE.tKuMSIYEYYcjUxeX8FhEdpFAwajF6weromZxaEpxBrDBVw0tvBj59IzVZaNuCKR2M7D/fmYNeY3U2nYtHFs9YpMWx0TZfRADuEO05cxAiAohqB06lkI0Zmj9YHfufTXx5w==","GPyL22nF1YGyb9Xc.b6wekCcGS42H7AsjI0x/sHIEDJpSSypW9rKCe2mWjxvdOVQBlFLNBvCUchbBl4Ru7bJgbkCJELGnYDPNbcOwtGmmvg0s8qTWiDHY/hWQFzWm2bXn4Cd/5Kr4rgd24d3rgQ==","AUruTHDqCUUe7RMm.heUH6uVJGNLVQ0AHpk7r+DxvVuahsQrmyaz/malahguYQ41GJzDDGYk460a9OgxeqxtItn8zLmZwg+n0RESrxSjiDRpIjLMPXFqkWKLfV+v5n7h8iPYFT45HfdhEWSPwxQ==","PuYczd+dqBqX7fK5.PM32WoAdVTGV9sE8BLRQQwcV9NBVIlsJejT1gpyp4mxzusRcUhGVGEyB3xIolTOLgBa4eRUUHEGehjBoxjVDHi+gQ67E7d5N85lDMVPTh6eKyimMmBOZG1YtukQmJ0Fyv4azuiU9etQZmUY=","YIiwc8Moh60rwtTO.n6h7X//dDVKwRY/u8AdXRDrkG3vlZUI8z2pF/N13D2E9jffGk0gNHI/7TRRA8xrVDJvgqzVzI1IVIZMmjJeL2vCJvswIuh7R7y05srJWNjQLotH5pZxgw1Yp4MfeAIRQs20u9af1cY5gaKM=","Uu6Xiy1BoNvfkeFZ.bJTrQb1WesD2J0sevXUQ/bZM9nzd/0k0mLVrHSqJXl9R8UGtOtLBefmBi8apjFZl5CKTuUyl3qEEf5eB4NjraccHX6m67+I0MK7h/y3xwpQFx0lRrGTomXiEIgI7cC51Qi/t0Ia0smpPRn0=","Nxe+22Euupb/2nJD.pLhFPyGKKHX1hiEy8qfFR1m3BnSdMNB5ZiE/LtRTzJMrsPk6Bc4qliBfFDSWoUTeUtb+O2sFXURKFDbri7iftmchGOiBFh3J3dDoNuExR54HvG711PseJO//hm7MJPKEW6ABGEnUK2RJjfs=","Wkm9XQK1gb7gNRWl.kaFhrCkbCh5J+vDFmiELnh9qfCYnEAwn7XxtqmexwGGPfrJvgN+p2HIRNYJtol/x6HJXAGQeKl0qf7g4LG02l5bciEZGfyQ=","2xA0sWD3JIDuSTRd.zAzD0xQ4mvSaAZRizJiF4L/kVSBwd4xJccx1DYk48gqGuHqzyD07VFISsIgEPi1ksdXaHXf5heZpXiVjkdSkqJXUr6Tnrdk=","Ct418ictYlTTVFzY.MUtV7btOPTZ1pXC70QcrJLWRULwiwhKiSSnYlqDxrYXTR5NHf5Fg/0MP/FMBCq9YLYw9nTfTxkn2DQKQrrXcW0oRSCbcuYk=","NR8SpsXu7z/Uv1GY.9UxS2VqJGRmspyx5iaF4WEjmcy6BABZ5CG5zIZqgDl+jVC34DIQPDVl45HMEq5jtscbqnNIJ7YbIUF0gQMgBBiW5wqlDaQc="];
 const cacheSecretos = new Map();
 const normSecreto = (t) => String(t || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9Ñ]/g, '');
 const deB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -215,11 +225,12 @@ function encenderEstrellas(v) {
   document.getElementById('lema').textContent = v.frase;
 }
 
-function lluvia() {
+function lluvia(tipo) {
+  const figuras = { nutria: ['🦦', '♥', '🦦'], pinguino: ['🐧', '♥', '🐧'] }[tipo] || ['♥', '✦', '♡'];
   for (let i = 0; i < 22; i++) {
     const s = document.createElement('span');
     s.className = 'cae';
-    s.textContent = ['♥', '✦', '♡'][i % 3];
+    s.textContent = figuras[i % 3];
     s.style.left = Math.random() * 100 + 'vw';
     s.style.color = ['#fb7185', '#fbbf24', '#f9a8d4'][i % 3];
     s.style.animationDuration = 3 + Math.random() * 3 + 's';
@@ -443,7 +454,7 @@ function vistaJuego() {
       const titulo = yoPregunto
         ? (gano ? '¡Lo adivinaste! +1' : 'Te ahorcaste…')
         : (gano ? `${nombreOtro} adivinó tu respuesta` : `¡${nombreOtro} no lo adivinó! +1 para ti`);
-      if (especial && !lluviasHechas.has(e.numRonda)) { lluviasHechas.add(e.numRonda); lluvia(); }
+      if (especial && !lluviasHechas.has(e.numRonda)) { lluviasHechas.add(e.numRonda); lluvia(especial.t); }
       resultado = `<div class="resultado ${especial ? 'especial' : bien ? 'bien' : 'mal'}">
         <h3>${titulo}</h3>
         ${especial ? `<p class="frase">✦ ${esc(especial.frase)} ✦</p>` : ''}
