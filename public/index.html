@@ -133,7 +133,10 @@
     box-shadow: 0 8px 24px rgba(157,23,77,.35); animation: aparecer .8s ease; }
   .reto-quien { font-size: 13px; opacity: .85; letter-spacing: .5px; }
   .reto-texto { font-size: 19px; font-weight: 800; margin: 6px 0; line-height: 1.35; }
-  .reto small { opacity: .7; }
+  .reto small { opacity: .7; display: block; }
+  .reto.pasado { background: linear-gradient(135deg, #475569, #7c2d12); }
+  .reto .paso { margin-top: 10px; background: rgba(255,255,255,.15); box-shadow: none; font-size: 14px; padding: 8px 14px; border-radius: 999px; }
+  .reto .paso span { opacity: .7; font-weight: 600; }
 
   /* Historial */
   .historial { margin-top: 18px; background: rgba(255,255,255,.08); border-radius: 18px; padding: 14px 18px; color: #fff; }
@@ -508,11 +511,20 @@ function vistaJuego() {
       const titulo = yoPregunto
         ? (gano ? '¡Lo adivinaste! Me conoces demasiado 😏' : 'Te ahorcaste… y eso se paga 😈')
         : (gano ? `${nombreOtro} te leyó la mente 👀` : `¡${nombreOtro} no lo adivinó! Ahora le toca pagar 😈`);
-      const reto = r.reto
-        ? `<div class="reto"><div class="reto-quien">🔥 Reto para ${r.reto.para === yo ? '<b>ti</b>' : `<b>${nombreOtro}</b>`}</div>
+      let reto = '';
+      if (r.reto) {
+        const mio = r.reto.para === yo;
+        const quien = mio ? '<b>ti</b>' : `<b>${nombreOtro}</b>`;
+        if (r.reto.pasado) {
+          reto = `<div class="reto pasado"><div class="reto-texto">🙈 ${mio ? 'Te rajaste' : `${nombreOtro} se rajó`}…</div>
+            <small>${mio ? 'Tu próximo reto será de los picantes 🔥' : 'Su próximo reto será de los picantes 🔥 Ya le tocará 😏'}</small></div>`;
+        } else {
+          reto = `<div class="reto"><div class="reto-quien">${r.reto.picante ? '🌶️ Reto picante' : '🔥 Reto'} para ${quien}${r.reto.picante ? ' (por rajarse antes)' : ''}</div>
             <div class="reto-texto">${esc(r.reto.texto)}</div>
-            <small>${r.reto.para === yo ? 'Cúmplelo antes de la siguiente ronda… se vale por chat 😉' : `Que no se te escape: exígele que lo cumpla 😏`}</small></div>`
-        : '';
+            <small>${mio ? 'Cúmplelo antes de la siguiente ronda… se vale por chat 😉' : 'Que no se te escape: exígele que lo cumpla 😏'}</small>
+            ${mio && !r.reto.picante ? '<button class="paso" data-accion="paso">🙈 Paso <span>(el próximo será picante)</span></button>' : ''}</div>`;
+        }
+      }
       if (especial && !lluviasHechas.has(e.numRonda)) { lluviasHechas.add(e.numRonda); lluvia(especial.t); }
       resultado = `<div class="resultado ${especial ? 'especial' : bien ? 'bien' : 'mal'}">
         <h3>${titulo}</h3>
@@ -629,6 +641,7 @@ $app.addEventListener('click', (ev) => {
   if (a === 'copiar') navigator.clipboard.writeText(b.dataset.texto).then(() => aviso('Enlace copiado'), () => aviso('No se pudo copiar'));
   if (a === 'siguiente') accion({ tipo: 'siguiente' });
   if (a === 'marca') accion({ tipo: 'marca', valor: !estado.miMarca });
+  if (a === 'paso') accion({ tipo: 'paso' });
   if (a === 'salir' && confirm('¿Salir de la partida?')) salir();
   if (a === 'crear-otra') { history.replaceState(null, '', location.pathname); location.reload(); }
 });

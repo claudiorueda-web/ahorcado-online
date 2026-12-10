@@ -12,39 +12,42 @@ const MAX_FALLOS = 3;
 
 // Retos para quien pierde la ronda. Suben de tono con las rondas.
 const RETOS = [
-  [ // rondas 1–3
-    'Manda un audio diciendo el nombre del otro como si lo extrañaras',
-    'Di tres cosas que te gustan del otro',
-    'Cuenta un recuerdo de ustedes que nunca le contaste a nadie',
-    'Dedícale una canción ahorita mismo',
-    'Escríbele un piropo cursi, de los malos',
+  [ // rondas 1–3: ligeros y divertidos
+    'Cuenta un recuerdo de ustedes que te dé risa',
+    'Manda la última foto de tu galería, sin trampa',
+    'Manda el último sticker que usaste',
+    'Confiesa qué pensaste la primera vez que se vieron',
+    'Pon la canción que te recuerda a ustedes',
   ],
-  [ // rondas 4–6
-    'Manda una selfie con tu mejor mirada',
-    'Confiesa la última vez que pensaste en el otro',
-    'Manda un audio diciendo "te extraño", aunque sea en broma',
-    'Dile qué es lo primero que notaste de él/ella',
-    'Escribe el piropo que nunca te atreviste a decir',
+  [ // rondas 4–6: nostalgia con chispa
+    'Manda una selfie ahorita, como estés',
+    'Confiesa la última vez que pensaste en ustedes',
+    'Cuenta qué es lo que más extrañas de lo que tenían',
+    'Ponle un apodo nuevo y explica por qué',
+    'Dile algo bonito sin que suene cursi',
   ],
-  [ // rondas 7–9
-    'Describe en una frase cómo sería su próximo beso',
-    'Manda una foto de tu sonrisa más coqueta',
-    'Confiesa qué es lo que más se te antoja del otro',
-    'Elige: beso en la mejilla, en el cuello o en la boca… y explica por qué',
-    'Manda un audio susurrando algo que le daría pena oír',
+  [ // rondas 7–9: coquetos
+    'Dile qué es lo que más te gusta de cómo se ve',
+    'Confiesa si alguna vez has soñado con ustedes',
+    'Describe su cita perfecta en una frase',
+    'Dile algo que te daría pena decirle en persona',
+    'Manda una selfie que normalmente no mandarías',
   ],
-  [ // ronda 10 en adelante
-    'Dile qué le harías si estuviera ahí ahorita',
-    'Manda una foto de tus labios',
-    'Confiesa tu fantasía más inocente con el otro',
-    'Escribe cómo empezaría su próxima cita… y cómo terminaría',
-    'Manda un audio diciendo "ven" de la forma más convincente posible',
+  [ // ronda 10 en adelante: pícaros
+    'Confiesa qué harías si estuviera ahí ahorita',
+    'Dile dónde le darías un beso',
+    'Manda un audio diciendo su nombre bajito',
+    'Confiesa qué se te antoja hacer en su próxima cita',
     'La siguiente pregunta la hace quien ganó… y tiene que ser atrevida',
   ],
 ];
 
-function elegirReto(sala) {
-  const nivel = RETOS[Math.min(RETOS.length - 1, Math.floor((sala.numRonda - 1) / 3))];
+// Quien usó "Paso" recibe su siguiente reto del nivel más alto.
+function elegirReto(sala, para) {
+  const jugador = sala.jugadores[para];
+  let indice = Math.min(RETOS.length - 1, Math.floor((sala.numRonda - 1) / 3));
+  if (jugador.debePicante) { indice = RETOS.length - 1; jugador.debePicante = false; }
+  const nivel = RETOS[indice];
   const libres = nivel.filter((t) => !sala.retosUsados.has(t));
   const lista = libres.length ? libres : nivel;
   const texto = lista[crypto.randomInt(lista.length)];
@@ -105,7 +108,9 @@ function revisar(sala) {
   const responde = sala.jugadores[1 - sala.turno];
   (r.estado === 'ganada' ? pregunta : responde).puntos++;
   // Pierde quien se ahorcó, o quien respondió si le adivinaron
-  r.reto = { para: r.estado === 'ganada' ? 1 - sala.turno : sala.turno, texto: elegirReto(sala) };
+  const para = r.estado === 'ganada' ? 1 - sala.turno : sala.turno;
+  const picante = !!sala.jugadores[para].debePicante;
+  r.reto = { para, texto: elegirReto(sala, para), picante, pasado: false };
   sala.historial.push({
     quien: pregunta.nombre,
     pregunta: r.pregunta,
@@ -126,6 +131,15 @@ function accion(sala, jugadorId, d) {
   if (d.tipo === 'marca') {
     if (!sala.coinciden) sala.jugadores[yo].marca = !!d.valor;
     if (sala.jugadores.every((j) => j.marca)) sala.coinciden = true;
+    return null;
+  }
+
+  // "Paso": saltarse el reto a cambio de que el próximo sea picante.
+  if (d.tipo === 'paso') {
+    if (!terminada(r) || !r.reto || r.reto.para !== yo) return 'Ese reto no es tuyo';
+    if (r.reto.pasado) return null;
+    r.reto.pasado = true;
+    sala.jugadores[yo].debePicante = true;
     return null;
   }
 
