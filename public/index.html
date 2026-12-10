@@ -127,6 +127,30 @@
   .barra { display: flex; justify-content: flex-end; margin-top: 10px; }
   .barra button { background: transparent; box-shadow: none; color: rgba(255,255,255,.7); font-size: 13px; font-weight: 700; }
 
+  /* Detalles */
+  main { position: relative; z-index: 1; }
+  .chispa { color: var(--oro); margin-left: 5px; cursor: help; animation: brillo 2.6s ease-in-out infinite; }
+  @keyframes brillo { 50% { opacity: .3; } }
+  .resultado.especial { background: linear-gradient(135deg, #fff1f2, #fef3c7); }
+  .frase { font-style: italic; color: #be185d; font-size: 18px; margin: 2px 0 12px; }
+  .frase-suelta { text-align: center; font-style: italic; color: #be185d; margin: 12px 0 0; animation: aparecer 1.2s ease; }
+  @keyframes aparecer { from { opacity: 0; letter-spacing: 4px; } }
+  .horca .corazon { fill: #e11d48; stroke: none; transform-box: fill-box; transform-origin: center; animation: latir 1.1s ease-in-out infinite; }
+  @keyframes latir { 50% { transform: scale(1.2); } }
+  .ronda-num b { display: block; }
+  .ronda-num b.ocho { animation: acostar 1.4s 2.5s ease forwards; }
+  .ronda-num b.ocho.acostado { animation: none; transform: rotate(90deg); }
+  @keyframes acostar { to { transform: rotate(90deg); } }
+  body.estrellas::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image: radial-gradient(1.6px 1.6px at 23px 41px, #fff, transparent), radial-gradient(1.2px 1.2px at 140px 90px, #fde68a, transparent),
+      radial-gradient(1.4px 1.4px at 80px 160px, #fff, transparent), radial-gradient(1px 1px at 180px 20px, #fff, transparent),
+      radial-gradient(1.3px 1.3px at 60px 110px, #fbcfe8, transparent);
+    background-size: 210px 190px; animation: titilar 5s ease-in-out infinite; }
+  @keyframes titilar { 50% { opacity: .35; } }
+  .lema { position: relative; z-index: 1; text-align: center; color: rgba(255,255,255,.6); font-size: 12px; letter-spacing: 3px; margin-top: 22px; min-height: 1em; }
+  .cae { position: fixed; top: -30px; font-size: 22px; pointer-events: none; z-index: 5; animation: caer linear forwards; }
+  @keyframes caer { to { transform: translateY(112vh) rotate(50deg); opacity: 0; } }
+
   .aviso { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
     background: var(--tinta); color: #fff; padding: 12px 18px; border-radius: 14px; font-weight: 700; transition: .25s; max-width: 90vw; text-align: center; }
   .aviso.ver { opacity: 1; transform: translate(-50%, 0); }
@@ -134,6 +158,7 @@
 </head>
 <body>
 <main id="app"></main>
+<div id="lema" class="lema"></div>
 <div id="aviso" class="aviso"></div>
 
 <script>
@@ -143,9 +168,70 @@ const ABC = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
 const IDEAS = [
   '¿Cuál es tu comida favorita?', '¿A dónde viajarías mañana mismo?', '¿Qué superpoder elegirías?',
   '¿Cuál es tu película favorita?', '¿Qué animal serías?', '¿Qué canción te sabes completa?',
-  '¿Qué te da miedo en secreto?', '¿Cuál fue tu primer trabajo?', '¿Qué harías con un millón?',
+  '¿Qué te da miedo en secreto?', '¿Cuál fue tu primer trabajo?', '¿Qué fecha nunca olvidas?',
   '¿Cuál es tu palabra favorita?', '¿Qué serie volverías a ver?', '¿Cómo se llamaba tu primera mascota?',
+  '¿Qué harías con un millón?', '¿Qué canción te recuerda a alguien?',
 ];
+IDEAS.splice(4, 0, '¿Qué apodo nunca vas a olvidar?');
+
+// ---------- detalles escondidos ----------
+// Frases cifradas: solo se pueden leer escribiendo la palabra correcta en el juego.
+const SECRETOS = ["9Huw0a3jbz9O0sJG.M5MdKwq577kRVXD7mPCIv2W6EnfYxoXyp6rOBAvOQDTVs0Ns67CaSN4HAxLvARPqtBVquBKAXc/2+N1abYRT","M1nSG3Z6Guac5uHX.82bbP5Zg+z9pGATZGJuSjk1BBFVlvd1UxxlK5KUmQKPk7tmCNDU9xQoFGPoFlp8PHD9G5z/Kp9mnbrmF6a2s","fOpNw+xb3Vvm21nx.7/amghvwtm42RVXYIJSz6U25ri0+gI4xC56PjznKi/pemuykhgN3S+nfphDIXIvhcJ48qRaJDBqr0fHDHVv9x5H70uVO","4GCHiAeOazq+jPtT.gtioXcPdnD+yB8nroujh9KAjyiwjFODw1gM0H8vv+2J+M/UNkl86VheGvQE6dWPpVutnJpnyDDBu7mnuEG3Xa5lhAPhH","YQtxDe5VyZeLRQCO.FswdbDAH2iI1GvH5KjRmJ7T/hMzQ5JjyYkQ0IBn72CPaZiNjp1DnO2ZDJHi6lJhAG9KIadx2","x7wxQuhAHzIJsjzJ.SsmZpX03yTgit4DV22AyjNiam6WbXfYl+i3TabjDyllpCdv7KjeiX4tbRxGJma/bmtopm4Ya","zScvXsDXGZZRaZPx.2mMvtDW+UR8n/T7Eemmbt9dP+NzZMxKwnVWy8WQojlg7v67r6ga6/tQCvTuKySQ1enijh9n3zaNh94Xpyo21"];
+const cacheSecretos = new Map();
+const normSecreto = (t) => String(t || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9Ñ]/g, '');
+const deB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+async function abrirSecreto(cand) {
+  if (!window.crypto || !crypto.subtle || cand.length < 4 || cand.length > 40) return null;
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ahorcado:' + cand));
+  const clave = await crypto.subtle.importKey('raw', hash, 'AES-GCM', false, ['decrypt']);
+  for (const s of SECRETOS) {
+    const [iv, ct] = s.split('.');
+    try {
+      const claro = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(iv) }, clave, deB64(ct));
+      return JSON.parse(new TextDecoder().decode(claro));
+    } catch {}
+  }
+  return null;
+}
+
+// Devuelve el secreto si ya se sabe; si no, lo averigua y vuelve a dibujar.
+function secreto(texto) {
+  const cand = normSecreto(texto);
+  if (!cand) return null;
+  if (cacheSecretos.has(cand)) {
+    const v = cacheSecretos.get(cand);
+    if (v && v.t === 'fecha') encenderEstrellas(v);
+    return v === 'pendiente' ? null : v;
+  }
+  cacheSecretos.set(cand, 'pendiente');
+  abrirSecreto(cand).then((v) => { cacheSecretos.set(cand, v); if (v) render(); }, () => cacheSecretos.set(cand, null));
+  return null;
+}
+
+function encenderEstrellas(v) {
+  if (document.body.classList.contains('estrellas')) return;
+  document.body.classList.add('estrellas');
+  document.getElementById('lema').textContent = v.frase;
+}
+
+function lluvia() {
+  for (let i = 0; i < 22; i++) {
+    const s = document.createElement('span');
+    s.className = 'cae';
+    s.textContent = ['♥', '✦', '♡'][i % 3];
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.color = ['#fb7185', '#fbbf24', '#f9a8d4'][i % 3];
+    s.style.animationDuration = 3 + Math.random() * 3 + 's';
+    s.style.animationDelay = Math.random() * 1.5 + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 8000);
+  }
+}
+const lluviasHechas = new Set();
+let ochoDesde = 0;
+let corazonEnMano = false;
+let clicsHorca = [];
 
 let sesion = JSON.parse(sessionStorage.getItem('ahorcado') || 'null');
 let estado = null;
@@ -255,7 +341,7 @@ function vistaEspera() {
   <div class="barra"><button data-accion="salir">Salir de la sala</button></div>`;
 }
 
-function horca(fallos, perdida) {
+function horca(fallos, perdida, libre) {
   const partes = [
     '<circle cx="140" cy="62" r="17"/>',
     '<line x1="140" y1="79" x2="140" y2="138"/>',
@@ -267,12 +353,15 @@ function horca(fallos, perdida) {
   const nuevas = fallos > fallosVistos;
   const dibujo = partes.slice(0, fallos).map((p, i) =>
     p.replace('/>', ` class="parte${nuevas && i >= fallosVistos ? ' nueva' : ''}"/>`)).join('');
-  const cara = perdida
+  const cara = perdida && !libre
     ? '<path class="parte" style="stroke-width:3" d="M132 56l6 6m0-6l-6 6M142 56l6 6m0-6l-6 6"/>' : '';
+  const corazon = (x, y, k) => `<path class="corazon" d="M${x} ${y + 9 * k}c-${13 * k}-${9 * k}-${12 * k}-${19 * k}-${5 * k}-${19 * k}c${3 * k} 0 ${5 * k} ${3 * k} ${5 * k} ${5 * k}c0-${2 * k} ${2 * k}-${5 * k} ${5 * k}-${5 * k}c${7 * k} 0 ${8 * k} ${10 * k}-${5 * k} ${19 * k}z"/>`;
+  const extra = (libre ? corazon(140, 26, 1) : '<line x1="140" y1="18" x2="140" y2="45"/>')
+    + (corazonEnMano ? (fallos >= 4 ? corazon(172, 116, 0.7) : corazon(100, 70, 0.8)) : '');
   return `<svg class="horca" viewBox="0 0 200 220" aria-label="Fallos: ${fallos}">
     <line x1="20" y1="208" x2="120" y2="208"/><line x1="50" y1="208" x2="50" y2="18"/>
     <line x1="50" y1="18" x2="140" y2="18"/><line x1="50" y1="50" x2="82" y2="18"/>
-    <line x1="140" y1="18" x2="140" y2="45"/>${dibujo}${cara}</svg>`;
+    ${extra}${dibujo}${cara}</svg>`;
 }
 
 function mascara(r, yoPregunto, fin) {
@@ -300,9 +389,11 @@ function vistaJuego() {
   const chip = (i) => {
     const j = e.jugadores[i];
     const rol = i === r.preguntador ? 'pregunta y adivina' : 'responde';
+    const s = secreto(j.nombre);
+    const chispa = s ? `<span class="chispa" title="${esc(s.frase)}">✦</span>` : '';
     return `<div class="jugador ${i === r.preguntador ? 'turno' : ''}">
       <span class="punto ${j.conectado ? '' : 'off'}" title="${j.conectado ? 'Conectado' : 'Desconectado'}"></span>
-      <div style="min-width:0"><div class="nombre">${esc(j.nombre)}${i === yo ? ' (tú)' : ''}</div><div class="rol">${rol}</div></div>
+      <div style="min-width:0"><div class="nombre">${esc(j.nombre)}${chispa}${i === yo ? ' (tú)' : ''}</div><div class="rol">${rol}</div></div>
       <div class="pts">${j.puntos}</div></div>`;
   };
 
@@ -344,14 +435,18 @@ function vistaJuego() {
     }).join('');
 
     let resultado = '';
+    const especial = fin ? secreto(r.respuesta) : null;
+    const intento = r.ultimoIntento ? secreto(r.ultimoIntento) : null;
     if (fin) {
       const gano = r.estado === 'ganada';
       const bien = gano === yoPregunto;
       const titulo = yoPregunto
         ? (gano ? '¡Lo adivinaste! +1' : 'Te ahorcaste…')
         : (gano ? `${nombreOtro} adivinó tu respuesta` : `¡${nombreOtro} no lo adivinó! +1 para ti`);
-      resultado = `<div class="resultado ${bien ? 'bien' : 'mal'}">
+      if (especial && !lluviasHechas.has(e.numRonda)) { lluviasHechas.add(e.numRonda); lluvia(); }
+      resultado = `<div class="resultado ${especial ? 'especial' : bien ? 'bien' : 'mal'}">
         <h3>${titulo}</h3>
+        ${especial ? `<p class="frase">✦ ${esc(especial.frase)} ✦</p>` : ''}
         <p>La respuesta era <b>${esc(r.respuesta)}</b></p>
         <button data-accion="siguiente">Siguiente ronda · ${yoPregunto ? 'ahora respondes tú' : 'ahora preguntas tú'}</button>
       </div>`;
@@ -360,7 +455,7 @@ function vistaJuego() {
     cuerpo = burbuja + `
       ${!yoPregunto && !fin ? `<div class="centro"><span class="secreto">Tu respuesta: ${esc(r.respuesta)}</span></div>` : ''}
       <div class="tablero">
-        ${horca(r.fallos, r.estado === 'perdida')}
+        ${horca(r.fallos, r.estado === 'perdida', !!especial)}
         <div>
           ${mascara(r, yoPregunto, fin)}
           <div class="vidas">${vidas}<br>${r.fallos} de ${e.maxFallos} fallos</div>
@@ -371,6 +466,7 @@ function vistaJuego() {
               <small>Si fallas, cuenta como un fallo.${r.ultimoIntento ? ` Último intento: “${esc(r.ultimoIntento)}”` : ''}</small>
             </form>` : ''}
           ${!yoPregunto && !fin ? `<p class="nota centro"><b>${nombreOtro}</b> está adivinando… las letras grises aún no las descubre.</p>` : ''}
+          ${intento && !especial ? `<p class="frase-suelta">✦ ${esc(intento.frase)} ✦</p>` : ''}
         </div>
       </div>${resultado}`;
     fallosVistos = r.fallos;
@@ -380,7 +476,15 @@ function vistaJuego() {
   const historial = e.historial.length ? `<div class="historial"><h4>Rondas anteriores</h4><ul>${e.historial.map((h) =>
     `<li>${h.adivinada ? '✅' : '💀'} <b>${esc(h.quien)}</b> preguntó “${esc(h.pregunta)}” → <span class="r">${esc(h.respuesta)}</span></li>`).join('')}</ul></div>` : '';
 
-  return `<div class="marcador">${chip(yo)}<div class="ronda-num">RONDA<b>${e.numRonda}</b></div>${chip(otro)}</div>
+  // Ronda 8: el 8 se acuesta y se vuelve ∞
+  let ocho = '';
+  if (e.numRonda === 8) {
+    if (!ochoDesde) ochoDesde = Date.now();
+    ocho = Date.now() - ochoDesde > 4200 ? 'ocho acostado' : 'ocho';
+  }
+  if (r.pregunta) secreto(r.pregunta); // por si alguien escribe la fecha como pregunta
+
+  return `<div class="marcador">${chip(yo)}<div class="ronda-num">RONDA<b class="${ocho}">${e.numRonda}</b></div>${chip(otro)}</div>
     <div class="tarjeta">${cuerpo}</div>${historial}
     <div class="barra"><button data-accion="salir">Salir de la partida</button></div>`;
 }
@@ -453,6 +557,43 @@ document.addEventListener('keydown', (ev) => {
   if (r.estado !== 'adivinando' || r.preguntador !== estado.yo) return;
   const l = ev.key.toLocaleUpperCase('es');
   if (ABC.includes(l) && !r.letras.some((x) => x.l === l)) accion({ tipo: 'letra', letra: l });
+});
+
+// Cada año, el día del aniversario, sale un cielo con estrellas.
+(() => {
+  const hoy = new Date();
+  const dd = String(hoy.getDate()).padStart(2, '0');
+  const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+  abrirSecreto(dd + mm + '18').then((v) => { if (v && v.t === 'fecha') encenderEstrellas(v); }, () => {});
+})();
+
+// Teclear la fecha (fuera de los campos de texto) también enciende las estrellas.
+let digitos = '';
+document.addEventListener('keydown', (ev) => {
+  if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName) || !/^\d$/.test(ev.key)) return;
+  digitos = (digitos + ev.key).slice(-6);
+  if (digitos.length === 6) abrirSecreto(digitos).then((v) => { if (v && v.t === 'fecha') encenderEstrellas(v); }, () => {});
+});
+
+// Cinco clics seguidos al muñeco: aparece un corazón.
+$app.addEventListener('click', (ev) => {
+  if (!ev.target.closest('.horca')) return;
+  const ahora = Date.now();
+  clicsHorca = clicsHorca.filter((t) => ahora - t < 2500).concat(ahora);
+  if (clicsHorca.length >= 5) {
+    clicsHorca = [];
+    corazonEnMano = true;
+    render();
+    setTimeout(() => { corazonEnMano = false; render(); }, 7000);
+  }
+});
+
+// Si se va de la pestaña cuando le toca jugar.
+document.addEventListener('visibilitychange', () => {
+  const r = estado && estado.ronda;
+  const meToca = r && ((r.preguntador === estado.yo && ['preguntando', 'adivinando'].includes(r.estado))
+    || (r.preguntador !== estado.yo && r.estado === 'respondiendo'));
+  document.title = document.hidden && meToca ? '¿sigues ahí? 👀' : 'Ahorcado de preguntas';
 });
 
 if (sesion) conectar();
