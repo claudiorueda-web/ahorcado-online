@@ -136,7 +136,19 @@
   .reto small { opacity: .7; display: block; }
   .reto.pasado { background: linear-gradient(135deg, #475569, #7c2d12); }
   .reto .paso { margin-top: 10px; background: rgba(255,255,255,.15); box-shadow: none; font-size: 14px; padding: 8px 14px; border-radius: 999px; }
-  .reto .paso span { opacity: .7; font-weight: 600; }
+  .reto-botones { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .reto .paso.hecho { background: #fff; color: #9d174d; }
+  .reto.cumplido { background: linear-gradient(135deg, #065f46, #0f766e); }
+
+  /* Termómetro */
+  .termo { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 13px; font-weight: 800; margin: -4px 4px 14px; }
+  .termo-barra { flex: 1; height: 10px; border-radius: 999px; background: rgba(255,255,255,.15); overflow: hidden; }
+  .termo-barra i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #fbbf24, #fb7185, #e11d48);
+    transition: width 1.2s cubic-bezier(.2,.8,.2,1); }
+  body.nivel-1 { background: radial-gradient(circle at 15% -10%, #a21caf 0, transparent 55%), radial-gradient(circle at 100% 100%, #be185d 0, transparent 45%), linear-gradient(160deg, #2e1065, #4a044e); background-attachment: fixed; }
+  body.nivel-2 { background: radial-gradient(circle at 15% -10%, #db2777 0, transparent 55%), radial-gradient(circle at 100% 100%, #e11d48 0, transparent 45%), linear-gradient(160deg, #4a044e, #701a75); background-attachment: fixed; }
+  body.nivel-3 { background: radial-gradient(circle at 15% -10%, #f43f5e 0, transparent 55%), radial-gradient(circle at 100% 100%, #f97316 0, transparent 45%), linear-gradient(160deg, #701a75, #9f1239); background-attachment: fixed; }
+  body.nivel-4 { background: radial-gradient(circle at 15% -10%, #fb7185 0, transparent 55%), radial-gradient(circle at 100% 100%, #fbbf24 0, transparent 45%), linear-gradient(160deg, #9f1239, #be123c); background-attachment: fixed; }
 
   /* Historial */
   .historial { margin-top: 18px; background: rgba(255,255,255,.08); border-radius: 18px; padding: 14px 18px; color: #fff; }
@@ -275,6 +287,32 @@ function lluvia(tipo) {
 }
 const lluviasHechas = new Set();
 const besoVisto = new Set();
+
+// Termómetro: cambia el fondo por nivel y avisa cuando se desbloquea uno nuevo.
+const NIVELES = [
+  null,
+  '🔓 Nivel 2: ya entraron en calor 😊',
+  '🔓 Nivel 3: esto se está poniendo interesante 👀',
+  '🔓 Nivel 4: ¿alguien más siente calor? 🔥',
+];
+let nivelVisto = null;
+function revisarTermometro(e) {
+  const nivel = e.calor >= 100 ? 4 : e.calor >= 75 ? 3 : e.calor >= 50 ? 2 : e.calor >= 25 ? 1 : 0;
+  document.body.classList.remove('nivel-1', 'nivel-2', 'nivel-3', 'nivel-4');
+  if (nivel) document.body.classList.add('nivel-' + nivel);
+  if (nivelVisto !== null && nivel > nivelVisto && NIVELES[nivel]) aviso(NIVELES[nivel]);
+  nivelVisto = nivel;
+  const clave = 'ahorcado-100-' + e.codigo;
+  if (e.calor >= 100 && !localStorage.getItem(clave)) {
+    localStorage.setItem(clave, '1');
+    lluvia(); setTimeout(lluvia, 1200);
+    const capa = document.createElement('div');
+    capa.className = 'capa-dos';
+    capa.innerHTML = '<div><div class="grande">🌡️</div><p>Termómetro al 100%…<br>esto ya no es un juego 👀</p><p style="font-size:30px">¿Cuándo se ven?</p><small>toca para cerrar</small></div>';
+    capa.onclick = () => capa.remove();
+    document.body.appendChild(capa);
+  }
+}
 let llamarHasta = 0;
 
 // Cuando los dos marcaron el ♡: se muestra una sola vez por sala.
@@ -352,6 +390,8 @@ function salir(msg) {
   if (fuente) fuente.close();
   fuente = null; sesion = null; estado = null;
   sessionStorage.removeItem('ahorcado');
+  document.body.classList.remove('nivel-1', 'nivel-2', 'nivel-3', 'nivel-4');
+  nivelVisto = null;
   history.replaceState(null, '', location.pathname);
   render();
   if (msg) aviso(msg);
@@ -509,20 +549,24 @@ function vistaJuego() {
       const gano = r.estado === 'ganada';
       const bien = gano === yoPregunto;
       const titulo = yoPregunto
-        ? (gano ? '¡Lo adivinaste! Me conoces demasiado 😏' : 'Te ahorcaste… y eso se paga 😈')
-        : (gano ? `${nombreOtro} te leyó la mente 👀` : `¡${nombreOtro} no lo adivinó! Ahora le toca pagar 😈`);
+        ? (gano ? '¡Lo adivinaste! Me conoces demasiado 😏' : 'Te ahorcaste… te toca reto 😅')
+        : (gano ? `${nombreOtro} te leyó la mente 👀` : `¡${nombreOtro} no lo adivinó! Le toca reto 😅`);
       let reto = '';
       if (r.reto) {
         const mio = r.reto.para === yo;
         const quien = mio ? '<b>ti</b>' : `<b>${nombreOtro}</b>`;
         if (r.reto.pasado) {
-          reto = `<div class="reto pasado"><div class="reto-texto">🙈 ${mio ? 'Te rajaste' : `${nombreOtro} se rajó`}…</div>
-            <small>${mio ? 'Tu próximo reto será de los picantes 🔥' : 'Su próximo reto será de los picantes 🔥 Ya le tocará 😏'}</small></div>`;
+          reto = `<div class="reto pasado"><div class="reto-texto">🙈 ${mio ? 'Pasaste este reto' : `${nombreOtro} pasó este reto`}</div>
+            <small>${mio ? 'El próximo te tocará un poquito más atrevido 😊' : 'Su próximo reto será un poquito más atrevido 😊'}</small></div>`;
+        } else if (r.reto.cumplido) {
+          reto = `<div class="reto cumplido"><div class="reto-quien">✅ Reto cumplido por ${quien}</div>
+            <div class="reto-texto">${esc(r.reto.texto)}</div><small>+10 al termómetro 🌡️</small></div>`;
         } else {
-          reto = `<div class="reto"><div class="reto-quien">${r.reto.picante ? '🌶️ Reto picante' : '🔥 Reto'} para ${quien}${r.reto.picante ? ' (por rajarse antes)' : ''}</div>
+          reto = `<div class="reto"><div class="reto-quien">${r.reto.picante ? '✨ Reto atrevido' : '🎯 Reto'} para ${quien}</div>
             <div class="reto-texto">${esc(r.reto.texto)}</div>
-            <small>${mio ? 'Cúmplelo antes de la siguiente ronda… se vale por chat 😉' : 'Que no se te escape: exígele que lo cumpla 😏'}</small>
-            ${mio && !r.reto.picante ? '<button class="paso" data-accion="paso">🙈 Paso <span>(el próximo será picante)</span></button>' : ''}</div>`;
+            <small>${mio ? 'Se vale cumplirlo por chat 😉' : 'Cuando lo cumpla, sube el termómetro 🌡️'}</small>
+            ${mio ? `<div class="reto-botones"><button class="paso hecho" data-accion="cumplido">✅ Lo cumplí</button>
+              ${!r.reto.picante ? '<button class="paso" data-accion="paso">🙈 Paso</button>' : ''}</div>` : ''}</div>`;
         }
       }
       if (especial && !lluviasHechas.has(e.numRonda)) { lluviasHechas.add(e.numRonda); lluvia(especial.t); }
@@ -579,7 +623,12 @@ function vistaJuego() {
     ? `<button class="marca juntos" data-accion="nada" title="${esc(dos.frase)}">♥</button>`
     : `<button class="marca ${e.miMarca ? 'puesta' : ''} ${Date.now() < llamarHasta ? 'llama' : ''}" data-accion="marca" aria-label="corazón">${e.miMarca ? '♥' : '♡'}</button>`;
 
+  revisarTermometro(e);
+  const termo = `<div class="termo" title="Sube con cada ronda, cada reto cumplido… y otras cosas 😉">🌡️
+    <div class="termo-barra"><i style="width:${Math.max(3, e.calor)}%"></i></div>${e.calor}%</div>`;
+
   return `<div class="marcador">${chip(yo)}<div class="ronda-num">RONDA<b class="${ocho}">${e.numRonda}</b></div>${chip(otro)}</div>
+    ${termo}
     <div class="tarjeta">${cuerpo}</div>${historial}
     <div class="barra">${marca}<button data-accion="salir">Salir de la partida</button></div>`;
 }
@@ -642,6 +691,7 @@ $app.addEventListener('click', (ev) => {
   if (a === 'siguiente') accion({ tipo: 'siguiente' });
   if (a === 'marca') accion({ tipo: 'marca', valor: !estado.miMarca });
   if (a === 'paso') accion({ tipo: 'paso' });
+  if (a === 'cumplido') accion({ tipo: 'cumplido' });
   if (a === 'salir' && confirm('¿Salir de la partida?')) salir();
   if (a === 'crear-otra') { history.replaceState(null, '', location.pathname); location.reload(); }
 });

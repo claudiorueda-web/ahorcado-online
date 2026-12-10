@@ -93,6 +93,9 @@ function nuevaRonda(sala) {
   sala.ronda = { estado: 'preguntando', pregunta: '', respuesta: '', letras: [], fallos: 0 };
 }
 
+// Termómetro compartido (0–100): sube jugando, cumpliendo retos y con el ♡ de los dos.
+const subirCalor = (sala, n) => { sala.calor = Math.min(100, (sala.calor || 0) + n); };
+
 const terminada = (r) => r && (r.estado === 'ganada' || r.estado === 'perdida');
 
 function revisar(sala) {
@@ -108,6 +111,7 @@ function revisar(sala) {
   const responde = sala.jugadores[1 - sala.turno];
   (r.estado === 'ganada' ? pregunta : responde).puntos++;
   // Pierde quien se ahorcó, o quien respondió si le adivinaron
+  subirCalor(sala, 10); // cada ronda jugada calienta el termómetro
   const para = r.estado === 'ganada' ? 1 - sala.turno : sala.turno;
   const picante = !!sala.jugadores[para].debePicante;
   r.reto = { para, texto: elegirReto(sala, para), picante, pasado: false };
@@ -130,14 +134,23 @@ function accion(sala, jugadorId, d) {
   // Marca privada: el otro nunca sabe si la pusiste, salvo que los dos la pongan.
   if (d.tipo === 'marca') {
     if (!sala.coinciden) sala.jugadores[yo].marca = !!d.valor;
-    if (sala.jugadores.every((j) => j.marca)) sala.coinciden = true;
+    if (!sala.coinciden && sala.jugadores.every((j) => j.marca)) { sala.coinciden = true; subirCalor(sala, 15); }
+    return null;
+  }
+
+  // Reto cumplido: lo marca quien lo tenía que hacer.
+  if (d.tipo === 'cumplido') {
+    if (!terminada(r) || !r.reto || r.reto.para !== yo) return 'Ese reto no es tuyo';
+    if (r.reto.cumplido || r.reto.pasado) return null;
+    r.reto.cumplido = true;
+    subirCalor(sala, 10);
     return null;
   }
 
   // "Paso": saltarse el reto a cambio de que el próximo sea picante.
   if (d.tipo === 'paso') {
     if (!terminada(r) || !r.reto || r.reto.para !== yo) return 'Ese reto no es tuyo';
-    if (r.reto.pasado) return null;
+    if (r.reto.pasado || r.reto.cumplido) return null;
     r.reto.pasado = true;
     sala.jugadores[yo].debePicante = true;
     return null;
@@ -212,6 +225,7 @@ function vista(sala, jugadorId) {
     historial: sala.historial.slice(-6).reverse(),
     ronda: null,
     miMarca: !!sala.jugadores[yo]?.marca,
+    calor: sala.calor || 0,
     llave: sala.coinciden ? CLAVE_DOS : null,
   };
   const r = sala.ronda;
