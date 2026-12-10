@@ -12,28 +12,28 @@ const MAX_FALLOS = 3;
 
 // Retos para quien pierde la ronda. Suben de tono con las rondas.
 const RETOS = [
-  [ // rondas 1–3: ligeros y divertidos
+  [ // rondas 1–2: ligeros y divertidos
     'Cuenta un recuerdo de ustedes que te dé risa',
     'Manda la última foto de tu galería, sin trampa',
     'Manda el último sticker que usaste',
     'Confiesa qué pensaste la primera vez que se vieron',
     'Pon la canción que te recuerda a ustedes',
   ],
-  [ // rondas 4–6: nostalgia con chispa
+  [ // rondas 3–4: nostalgia con chispa
     'Manda una selfie ahorita, como estés',
     'Confiesa la última vez que pensaste en ustedes',
     'Cuenta qué es lo que más extrañas de lo que tenían',
     'Ponle un apodo nuevo y explica por qué',
     'Dile algo bonito sin que suene cursi',
   ],
-  [ // rondas 7–9: coquetos
+  [ // rondas 5–6: coquetos
     'Dile qué es lo que más te gusta de cómo se ve',
     'Confiesa si alguna vez has soñado con ustedes',
     'Describe su cita perfecta en una frase',
     'Dile algo que te daría pena decirle en persona',
     'Manda una selfie que normalmente no mandarías',
   ],
-  [ // ronda 10 en adelante: pícaros
+  [ // ronda 7 en adelante: pícaros
     'Confiesa qué harías si estuviera ahí ahorita',
     'Dile dónde le darías un beso',
     'Manda un audio diciendo su nombre bajito',
@@ -45,7 +45,7 @@ const RETOS = [
 // Quien usó "Paso" recibe su siguiente reto del nivel más alto.
 function elegirReto(sala, para) {
   const jugador = sala.jugadores[para];
-  let indice = Math.min(RETOS.length - 1, Math.floor((sala.numRonda - 1) / 3));
+  let indice = Math.min(RETOS.length - 1, Math.floor((sala.numRonda - 1) / 2));
   if (jugador.debePicante) { indice = RETOS.length - 1; jugador.debePicante = false; }
   const nivel = RETOS[indice];
   const libres = nivel.filter((t) => !sala.retosUsados.has(t));
@@ -144,6 +144,8 @@ function accion(sala, jugadorId, d) {
     if (r.reto.cumplido || r.reto.pasado) return null;
     r.reto.cumplido = true;
     subirCalor(sala, 10);
+    // Cumplir un reto es la única forma de ganar el grillo mágico (uno a la vez).
+    if (!sala.jugadores[yo].grillo) { sala.jugadores[yo].grillo = true; r.reto.grillo = true; }
     return null;
   }
 
@@ -180,6 +182,20 @@ function accion(sala, jugadorId, d) {
       if (r.letras.includes(l)) return null;
       r.letras.push(l);
       if (!letrasDe(r.respuesta).has(l)) r.fallos = Math.min(MAX_FALLOS, r.fallos + (esNumero(l) ? 2 : 1));
+      revisar(sala);
+      break;
+    }
+
+    // Grillo mágico: regala una letra que falta, una vez por ronda.
+    case 'grillo': {
+      if (!soyQuienPregunta || r.estado !== 'adivinando') return 'No es tu turno';
+      if (!sala.jugadores[yo].grillo || r.grillo) return 'No tienes grillo';
+      const faltan = [...letrasDe(r.respuesta)].filter((l) => !r.letras.includes(l));
+      if (!faltan.length) return null;
+      const l = faltan[crypto.randomInt(faltan.length)];
+      r.letras.push(l);
+      r.grillo = l;
+      sala.jugadores[yo].grillo = false;
       revisar(sala);
       break;
     }
@@ -226,6 +242,7 @@ function vista(sala, jugadorId) {
     ronda: null,
     miMarca: !!sala.jugadores[yo]?.marca,
     calor: sala.calor || 0,
+    miGrillo: !!sala.jugadores[yo]?.grillo,
     llave: sala.coinciden ? CLAVE_DOS : null,
   };
   const r = sala.ronda;
@@ -240,6 +257,7 @@ function vista(sala, jugadorId) {
     pregunta: r.pregunta,
     fallos: r.fallos,
     ultimoIntento: r.ultimoIntento || null,
+    grillo: r.grillo || null,
     reto: fin ? r.reto || null : null,
     letras: r.letras.map((l) => ({ l, ok: objetivo.has(l) })),
     respuesta: veTodo ? r.respuesta : null,
@@ -296,7 +314,7 @@ function leerJSON(req) {
 }
 
 function nuevoJugador(nombre) {
-  return { id: nuevoId(), nombre: limpiar(nombre, 20) || 'Jugador', puntos: 0, marca: false, conexiones: new Set() };
+  return { id: nuevoId(), nombre: limpiar(nombre, 20) || 'Jugador', puntos: 0, marca: false, grillo: false, conexiones: new Set() };
 }
 
 const servidor = http.createServer(async (req, res) => {

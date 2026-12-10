@@ -113,6 +113,13 @@
   .vidas span.perdida { background: var(--linea); }
   .teclado { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
   .teclado.numeros { grid-template-columns: repeat(10, 1fr); gap: 4px; }
+  .grillo { display: flex; align-items: center; gap: 8px; margin: 0 auto 10px; padding: 8px 16px; border-radius: 999px;
+    background: linear-gradient(135deg, #16a34a, #65a30d); color: #fff; font-size: 15px; box-shadow: 0 4px 14px rgba(22,163,74,.35);
+    animation: brinco 2.4s ease-in-out infinite; }
+  .grillo small { font-weight: 600; opacity: .85; font-size: 12px; }
+  .grillo-ico { display: inline-block; font-size: 20px; }
+  @keyframes brinco { 0%, 80%, 100% { transform: translateY(0); } 85% { transform: translateY(-5px); } 90% { transform: translateY(0); } 95% { transform: translateY(-3px); } }
+  .grillo-uso { text-align: center; color: #15803d; font-size: 14px; margin: 0 0 8px; }
   .numeros-titulo { font-size: 12px; color: var(--suave); text-align: center; margin: 8px 0 5px; }
   .tecla.num { padding: 7px 0; font-size: 15px; background: #fff7ed; border-color: #fed7aa; box-shadow: 0 3px 0 #fed7aa; }
   .tecla { padding: 10px 0; font-size: 17px; border-radius: 10px; background: #fff; color: var(--tinta);
@@ -553,7 +560,8 @@ function vistaJuego() {
             <small>${mio ? 'El próximo te tocará un poquito más atrevido' : 'Su próximo reto será un poquito más atrevido'}</small></div>`;
         } else if (r.reto.cumplido) {
           reto = `<div class="reto cumplido"><div class="reto-quien">Reto cumplido por ${quien}</div>
-            <div class="reto-texto">${esc(r.reto.texto)}</div></div>`;
+            <div class="reto-texto">${esc(r.reto.texto)}</div>
+            ${r.reto.grillo ? `<small>🦗 ${mio ? 'Te ganaste un grillo mágico: te regalará una letra cuando te toque adivinar' : `${nombreOtro} se ganó un grillo mágico`}</small>` : ''}</div>`;
         } else {
           reto = `<div class="reto"><div class="reto-quien">${r.reto.picante ? 'Reto atrevido' : 'Reto'} para ${quien}</div>
             <div class="reto-texto">${esc(r.reto.texto)}</div>
@@ -579,6 +587,8 @@ function vistaJuego() {
         <div>
           ${mascara(r, yoPregunto, fin)}
           <div class="vidas">${vidas}<br>${r.fallos} de ${e.maxFallos} fallos</div>
+          ${puedeJugar && e.miGrillo && !r.grillo ? '<button class="grillo" data-accion="grillo"><span class="grillo-ico">🦗</span> Grillo mágico <small>te regala una letra</small></button>' : ''}
+          ${r.grillo ? `<p class="grillo-uso">🦗 El grillo mágico ${yoPregunto ? 'te regaló' : `le regaló a ${nombreOtro}`} la <b>${r.grillo}</b></p>` : ''}
           <div class="teclado">${teclado}</div>
           ${puedeJugar ? `<form data-form="arriesgar" class="arriesgar">
               <div class="fila"><input data-keep="arriesgar" maxlength="60" placeholder="¿Ya sabes la respuesta completa?" autocomplete="off">
@@ -682,6 +692,7 @@ $app.addEventListener('click', (ev) => {
   if (a === 'marca') accion({ tipo: 'marca', valor: !estado.miMarca });
   if (a === 'paso') accion({ tipo: 'paso' });
   if (a === 'cumplido') accion({ tipo: 'cumplido' });
+  if (a === 'grillo') accion({ tipo: 'grillo' });
   if (a === 'salir' && confirm('¿Salir de la partida?')) salir();
   if (a === 'crear-otra') { history.replaceState(null, '', location.pathname); location.reload(); }
 });
