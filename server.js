@@ -47,7 +47,10 @@ function elegirReto(sala, para) {
   const jugador = sala.jugadores[para];
   let indice = Math.min(RETOS.length - 1, Math.floor((sala.numRonda - 1) / 2));
   if (jugador.debePicante) { indice = RETOS.length - 1; jugador.debePicante = false; }
-  const nivel = RETOS[indice];
+  let nivel = RETOS[indice];
+  // Privilegio del anfitrión: a Claudio nunca le tocan selfies.
+  const nombre = jugador.nombre.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toUpperCase();
+  if (nombre === 'CLAUDIO') nivel = nivel.filter((t) => !/selfie/i.test(t));
   const libres = nivel.filter((t) => !sala.retosUsados.has(t));
   const lista = libres.length ? libres : nivel;
   const texto = lista[crypto.randomInt(lista.length)];
