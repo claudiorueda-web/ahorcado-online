@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ahorcado de preguntas</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --tarjeta: #fffdf8; --tinta: #1f1937; --suave: #6b6585; --linea: #e9e4f3;
+    --acento: #ff6b4a; --acento-osc: #e5502f; --oro: #ffb020; --ok: #1f9d63; --mal: #e5484d;
+  }
+  body {
+    margin: 0; min-height: 100vh; color: var(--tinta);
+    font-family: ui-rounded, "Segoe UI Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(circle at 15% -10%, #7c3aed 0, transparent 55%),
+                radial-gradient(circle at 100% 100%, #be185d 0, transparent 45%),
+                linear-gradient(160deg, #1e1b4b, #3b0764);
+    background-attachment: fixed;
+    display: flex; justify-content: center; padding: 22px 14px 40px;
+  }
+  main { width: 100%; max-width: 780px; }
+  .logo { color: #fff; text-align: center; margin: 4px 0 18px; }
+  .logo h1 { font-size: clamp(30px, 6vw, 46px); margin: 0; letter-spacing: -.5px; }
+  .logo h1 span { color: var(--oro); }
+  .logo p { margin: 6px auto 0; opacity: .82; max-width: 520px; line-height: 1.4; }
+  .tarjeta { background: var(--tarjeta); border-radius: 24px; padding: 26px; box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+  h2 { margin: 0 0 6px; font-size: 24px; }
+  p.sub { margin: 0 0 16px; color: var(--suave); line-height: 1.45; }
+  label { display: block; font-weight: 700; margin: 14px 0 6px; font-size: 14px; color: var(--suave); }
+  input, textarea {
+    width: 100%; font: inherit; font-size: 18px; padding: 13px 15px; border-radius: 14px;
+    border: 2px solid var(--linea); background: #fff; color: var(--tinta); outline: none; transition: border-color .15s;
+  }
+  input:focus, textarea:focus { border-color: var(--acento); }
+  textarea { resize: none; min-height: 84px; }
+  button {
+    font: inherit; font-weight: 800; font-size: 17px; border: 0; cursor: pointer; border-radius: 14px;
+    padding: 13px 20px; background: var(--acento); color: #fff; box-shadow: 0 4px 0 var(--acento-osc);
+    transition: transform .08s, box-shadow .08s, opacity .15s;
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--acento-osc); }
+  button.sec { background: #efeaf8; color: var(--tinta); box-shadow: 0 4px 0 #d9d1ea; }
+  button.chico { font-size: 14px; padding: 8px 12px; border-radius: 10px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .fila { display: flex; gap: 10px; align-items: stretch; }
+  .fila > input { flex: 1; }
+  .ancho { width: 100%; margin-top: 16px; }
+  .separador { display: flex; align-items: center; gap: 12px; color: var(--suave); margin: 22px 0 4px; font-size: 14px; }
+  .separador::before, .separador::after { content: ""; flex: 1; height: 2px; background: var(--linea); }
+  .codigo-input { text-transform: uppercase; letter-spacing: 6px; font-weight: 800; text-align: center; max-width: 170px; }
+
+  /* Espera */
+  .centro { text-align: center; }
+  .codigo-grande { font-size: 56px; font-weight: 900; letter-spacing: 10px; color: var(--acento); margin: 6px 0; }
+  .enlace { display: flex; gap: 8px; margin: 14px auto 0; max-width: 520px; }
+  .enlace input { font-size: 14px; }
+  .nota { font-size: 13px; color: var(--suave); margin-top: 14px; line-height: 1.45; }
+  .puntitos span { display: inline-block; width: 10px; height: 10px; margin: 18px 4px 0; border-radius: 50%; background: var(--acento); animation: salto 1s infinite; }
+  .puntitos span:nth-child(2) { animation-delay: .15s; } .puntitos span:nth-child(3) { animation-delay: .3s; }
+  @keyframes salto { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-8px); opacity: 1; } }
+
+  /* Marcador */
+  .marcador { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .jugador { flex: 1; display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.1); color: #fff;
+    border: 2px solid rgba(255,255,255,.15); padding: 10px 14px; border-radius: 16px; min-width: 0; }
+  .jugador.turno { border-color: var(--oro); background: rgba(255,176,32,.16); }
+  .jugador .nombre { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jugador .rol { font-size: 12px; opacity: .75; }
+  .jugador .pts { margin-left: auto; font-size: 26px; font-weight: 900; }
+  .punto { width: 9px; height: 9px; border-radius: 50%; background: #4ade80; flex: none; }
+  .punto.off { background: #9ca3af; }
+  .ronda-num { color: #fff; text-align: center; font-size: 12px; opacity: .8; font-weight: 700; flex: none; }
+  .ronda-num b { display: block; font-size: 20px; }
+
+  /* Pregunta */
+  .burbuja { background: #f4efff; border-radius: 18px; padding: 14px 18px; margin-bottom: 18px; position: relative; }
+  .burbuja .quien { font-size: 13px; color: var(--suave); font-weight: 700; }
+  .burbuja .texto { font-size: 21px; font-weight: 800; margin-top: 2px; line-height: 1.3; word-wrap: break-word; }
+  .ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .idea { background: #f4efff; color: #5b21b6; border: 0; box-shadow: none; font-size: 13px; padding: 7px 11px; border-radius: 999px; font-weight: 700; }
+  .espera { text-align: center; padding: 18px 0 6px; color: var(--suave); font-size: 18px; }
+  .espera b { color: var(--tinta); }
+
+  /* Tablero */
+  .tablero { display: grid; grid-template-columns: 190px 1fr; gap: 22px; align-items: center; }
+  @media (max-width: 600px) { .tablero { grid-template-columns: 1fr; } .horca { max-width: 150px; margin: 0 auto; } }
+  .horca { width: 100%; }
+  .horca line, .horca path, .horca circle { stroke: var(--tinta); stroke-width: 6; stroke-linecap: round; fill: none; }
+  .horca .parte { stroke: var(--acento); }
+  .horca .nueva { stroke-dasharray: 140; stroke-dashoffset: 140; animation: trazo .5s ease-out forwards; }
+  @keyframes trazo { to { stroke-dashoffset: 0; } }
+  .mascara { display: flex; flex-wrap: wrap; gap: 6px 22px; justify-content: center; margin-bottom: 12px; }
+  .palabra { display: inline-flex; gap: 6px; }
+  .casilla { width: 1.15em; min-height: 1.35em; border-bottom: 4px solid var(--tinta); text-align: center;
+    font-size: clamp(24px, 5.5vw, 36px); font-weight: 900; line-height: 1.3; }
+  .casilla.tenue { color: #c3bcd6; }
+  .casilla.fallida { color: var(--mal); }
+  .casilla.pop { animation: pop .35s; }
+  @keyframes pop { 50% { transform: scale(1.3); color: var(--ok); } }
+  .signo { font-size: clamp(24px, 5.5vw, 36px); font-weight: 900; line-height: 1.3; }
+  .vidas { text-align: center; color: var(--suave); font-weight: 700; margin-bottom: 12px; }
+  .vidas span { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--ok); margin: 0 3px -2px; }
+  .vidas span.perdida { background: var(--linea); }
+  .teclado { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
+  .tecla { padding: 10px 0; font-size: 17px; border-radius: 10px; background: #fff; color: var(--tinta);
+    border: 2px solid var(--linea); box-shadow: 0 3px 0 var(--linea); }
+  .tecla.ok { background: var(--ok); border-color: var(--ok); color: #fff; box-shadow: none; opacity: 1; }
+  .tecla.mal { background: #f1eef6; color: #b8b0cc; border-color: #f1eef6; box-shadow: none; text-decoration: line-through; opacity: 1; }
+  .arriesgar { margin-top: 14px; }
+  .arriesgar small { display: block; color: var(--suave); margin-top: 6px; }
+  .secreto { display: inline-block; background: #fff4e0; color: #92400e; padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 14px; margin-bottom: 10px; }
+
+  /* Resultado */
+  .resultado { text-align: center; border-radius: 18px; padding: 16px; margin-top: 18px; }
+  .resultado.bien { background: #e3f7ec; }
+  .resultado.mal { background: #fde8e8; }
+  .resultado h3 { margin: 0 0 4px; font-size: 24px; }
+  .resultado p { margin: 0 0 12px; color: var(--suave); }
+
+  /* Historial */
+  .historial { margin-top: 18px; background: rgba(255,255,255,.08); border-radius: 18px; padding: 14px 18px; color: #fff; }
+  .historial h4 { margin: 0 0 8px; font-size: 14px; opacity: .8; }
+  .historial li { margin: 6px 0; line-height: 1.35; }
+  .historial ul { margin: 0; padding-left: 0; list-style: none; }
+  .historial .r { font-weight: 800; color: var(--oro); }
+  .barra { display: flex; justify-content: flex-end; margin-top: 10px; }
+  .barra button { background: transparent; box-shadow: none; color: rgba(255,255,255,.7); font-size: 13px; font-weight: 700; }
+
+  .aviso { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
+    background: var(--tinta); color: #fff; padding: 12px 18px; border-radius: 14px; font-weight: 700; transition: .25s; max-width: 90vw; text-align: center; }
+  .aviso.ver { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="aviso" class="aviso"></div>
+
+<script>
+const $app = document.getElementById('app');
+const $aviso = document.getElementById('aviso');
+const ABC = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
+const IDEAS = [
+  '¿Cuál es tu comida favorita?', '¿A dónde viajarías mañana mismo?', '¿Qué superpoder elegirías?',
+  '¿Cuál es tu película favorita?', '¿Qué animal serías?', '¿Qué canción te sabes completa?',
+  '¿Qué te da miedo en secreto?', '¿Cuál fue tu primer trabajo?', '¿Qué harías con un millón?',
+  '¿Cuál es tu palabra favorita?', '¿Qué serie volverías a ver?', '¿Cómo se llamaba tu primera mascota?',
+];
+
+let sesion = JSON.parse(sessionStorage.getItem('ahorcado') || 'null');
+let estado = null;
+let fuente = null;
+let fallosVistos = 0;
+const codigoURL = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().slice(0, 4);
+
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let temporizador;
+function aviso(msg) {
+  $aviso.textContent = msg;
+  $aviso.classList.add('ver');
+  clearTimeout(temporizador);
+  temporizador = setTimeout(() => $aviso.classList.remove('ver'), 2600);
+}
+
+async function api(ruta, datos) {
+  const r = await fetch(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Algo salió mal');
+  return j;
+}
+const accion = (datos) => api('/api/accion', { ...datos, codigo: sesion.codigo, jugador: sesion.jugador }).catch((e) => aviso(e.message));
+
+function entrar(datos) {
+  sesion = datos;
+  sessionStorage.setItem('ahorcado', JSON.stringify(sesion));
+  history.replaceState(null, '', '?sala=' + sesion.codigo);
+  conectar();
+  render();
+}
+
+function conectar() {
+  if (fuente) fuente.close();
+  fuente = new EventSource(`/api/eventos?codigo=${encodeURIComponent(sesion.codigo)}&jugador=${encodeURIComponent(sesion.jugador)}`);
+  fuente.onmessage = (e) => { estado = JSON.parse(e.data); render(); };
+  fuente.onerror = () => {
+    if (saliendo || fuente.readyState !== EventSource.CLOSED) return; // el navegador reintenta solo
+    setTimeout(comprobarSala, 1500);
+  };
+}
+
+// Solo se borra la sesión si el servidor confirma que la sala ya no existe.
+async function comprobarSala() {
+  if (!sesion || saliendo) return;
+  try {
+    const r = await fetch(`/api/existe?codigo=${encodeURIComponent(sesion.codigo)}&jugador=${encodeURIComponent(sesion.jugador)}`);
+    if (r.status === 404) return salir('Esa partida ya no existe. Crea una nueva.');
+  } catch {}
+  conectar();
+}
+let saliendo = false;
+addEventListener('pagehide', () => { saliendo = true; });
+addEventListener('pageshow', () => { saliendo = false; });
+
+function salir(msg) {
+  if (fuente) fuente.close();
+  fuente = null; sesion = null; estado = null;
+  sessionStorage.removeItem('ahorcado');
+  history.replaceState(null, '', location.pathname);
+  render();
+  if (msg) aviso(msg);
+}
+
+// ---------- vistas ----------
+const logo = (sub = true) => `
+  <div class="logo">
+    <h1>Ahorcado de <span>preguntas</span></h1>
+    ${sub ? '<p>Uno pregunta, el otro responde en secreto… y la respuesta se adivina jugando al ahorcado.</p>' : ''}
+  </div>`;
+
+function vistaInicio() {
+  const nombre = esc(localStorage.getItem('ahorcado-nombre') || '');
+  return logo() + `
+  <div class="tarjeta">
+    <form data-form="crear">
+      <label for="nombre">Tu nombre</label>
+      <input id="nombre" data-keep="nombre" maxlength="20" placeholder="¿Cómo te llamas?" value="${nombre}" autocomplete="nickname">
+      ${codigoURL ? '' : '<button class="ancho" type="submit">Crear sala nueva</button>'}
+    </form>
+    <div class="separador">${codigoURL ? 'te invitaron a la sala' : 'o únete con un código'}</div>
+    <form data-form="unirse" class="fila">
+      <input class="codigo-input" data-keep="codigo" maxlength="4" placeholder="ABCD" value="${esc(codigoURL)}" autocomplete="off">
+      <button type="submit">Unirme</button>
+    </form>
+    ${codigoURL ? '<button class="sec ancho" data-accion="crear-otra">Mejor crear una sala nueva</button>' : ''}
+  </div>`;
+}
+
+function vistaEspera() {
+  const enlace = `${location.origin}/?sala=${estado.codigo}`;
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  return logo(false) + `
+  <div class="tarjeta centro">
+    <h2>Sala creada</h2>
+    <p class="sub">Pásale este código o el enlace a la otra persona.</p>
+    <div class="codigo-grande">${estado.codigo}</div>
+    <div class="enlace">
+      <input readonly value="${esc(enlace)}" onclick="this.select()">
+      <button class="chico" data-accion="copiar" data-texto="${esc(enlace)}">Copiar</button>
+    </div>
+    ${local ? '<p class="nota">Estás en <b>localhost</b>: ese enlace solo sirve en esta compu. Para jugar con alguien en tu misma red usa la dirección “En tu misma red” que muestra la consola; para jugar por internet mira el LEEME.</p>' : ''}
+    <div class="puntitos"><span></span><span></span><span></span></div>
+    <p class="sub" style="margin-top:8px">Esperando a tu rival…</p>
+  </div>
+  <div class="barra"><button data-accion="salir">Salir de la sala</button></div>`;
+}
+
+function horca(fallos, perdida) {
+  const partes = [
+    '<circle cx="140" cy="62" r="17"/>',
+    '<line x1="140" y1="79" x2="140" y2="138"/>',
+    '<line x1="140" y1="94" x2="116" y2="120"/>',
+    '<line x1="140" y1="94" x2="164" y2="120"/>',
+    '<line x1="140" y1="138" x2="120" y2="178"/>',
+    '<line x1="140" y1="138" x2="160" y2="178"/>',
+  ];
+  const nuevas = fallos > fallosVistos;
+  const dibujo = partes.slice(0, fallos).map((p, i) =>
+    p.replace('/>', ` class="parte${nuevas && i >= fallosVistos ? ' nueva' : ''}"/>`)).join('');
+  const cara = perdida
+    ? '<path class="parte" style="stroke-width:3" d="M132 56l6 6m0-6l-6 6M142 56l6 6m0-6l-6 6"/>' : '';
+  return `<svg class="horca" viewBox="0 0 200 220" aria-label="Fallos: ${fallos}">
+    <line x1="20" y1="208" x2="120" y2="208"/><line x1="50" y1="208" x2="50" y2="18"/>
+    <line x1="50" y1="18" x2="140" y2="18"/><line x1="50" y1="50" x2="82" y2="18"/>
+    <line x1="140" y1="18" x2="140" y2="45"/>${dibujo}${cara}</svg>`;
+}
+
+function mascara(r, yoPregunto, fin) {
+  const palabras = [[]];
+  for (const m of r.mascara) {
+    if (m.c === ' ') { palabras.push([]); continue; }
+    palabras[palabras.length - 1].push(m);
+  }
+  const html = palabras.filter((p) => p.length).map((p) => `<span class="palabra">${p.map((m, i) => {
+    if (!m.letra) return `<span class="signo">${esc(m.c)}</span>`;
+    let clase = 'casilla';
+    if (!m.abierta && fin) clase += ' fallida';
+    else if (!m.abierta && !yoPregunto) clase += ' tenue';
+    return `<span class="${clase}">${esc(m.c || '')}</span>`;
+  }).join('')}</span>`).join('');
+  return `<div class="mascara">${html}</div>`;
+}
+
+function vistaJuego() {
+  const e = estado, r = e.ronda, yo = e.yo, otro = 1 - yo;
+  const nombreOtro = esc(e.jugadores[otro].nombre);
+  const yoPregunto = r.preguntador === yo;
+  const fin = r.estado === 'ganada' || r.estado === 'perdida';
+
+  const chip = (i) => {
+    const j = e.jugadores[i];
+    const rol = i === r.preguntador ? 'pregunta y adivina' : 'responde';
+    return `<div class="jugador ${i === r.preguntador ? 'turno' : ''}">
+      <span class="punto ${j.conectado ? '' : 'off'}" title="${j.conectado ? 'Conectado' : 'Desconectado'}"></span>
+      <div style="min-width:0"><div class="nombre">${esc(j.nombre)}${i === yo ? ' (tú)' : ''}</div><div class="rol">${rol}</div></div>
+      <div class="pts">${j.puntos}</div></div>`;
+  };
+
+  let cuerpo = '';
+  const burbuja = r.pregunta ? `<div class="burbuja"><div class="quien">${yoPregunto ? 'Tu pregunta' : nombreOtro + ' te pregunta'}</div>
+    <div class="texto">${esc(r.pregunta)}</div></div>` : '';
+
+  if (r.estado === 'preguntando') {
+    if (yoPregunto) {
+      const ideas = [0, 1, 2].map((k) => IDEAS[(e.numRonda * 3 + k) % IDEAS.length]);
+      cuerpo = `<h2>Te toca preguntar</h2>
+        <p class="sub">Hazle una pregunta a <b>${nombreOtro}</b>. Su respuesta será la palabra secreta que tendrás que adivinar letra por letra.</p>
+        <form data-form="pregunta">
+          <textarea data-keep="pregunta" maxlength="140" placeholder="Escribe tu pregunta…" autofocus></textarea>
+          <div class="ideas">${ideas.map((t) => `<button type="button" class="idea" data-accion="idea" data-texto="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+          <button class="ancho" type="submit">Enviar pregunta</button>
+        </form>`;
+    } else {
+      cuerpo = `<div class="espera"><b>${nombreOtro}</b> está pensando una pregunta para ti…<div class="puntitos"><span></span><span></span><span></span></div></div>`;
+    }
+  } else if (r.estado === 'respondiendo') {
+    if (!yoPregunto) {
+      cuerpo = burbuja + `<form data-form="respuesta">
+          <label>Tu respuesta secreta</label>
+          <input data-keep="respuesta" maxlength="40" placeholder="Por ejemplo: pizza" autocomplete="off" autofocus>
+          <p class="nota">${nombreOtro} no la verá: tendrá que adivinarla jugando al ahorcado. Mejor corta (una a tres palabras). Los acentos no importan.</p>
+          <button class="ancho" type="submit">Guardar respuesta</button>
+        </form>`;
+    } else {
+      cuerpo = burbuja + `<div class="espera"><b>${nombreOtro}</b> está escribiendo su respuesta en secreto…<div class="puntitos"><span></span><span></span><span></span></div></div>`;
+    }
+  } else {
+    const usadas = Object.fromEntries(r.letras.map((x) => [x.l, x.ok]));
+    const puedeJugar = yoPregunto && !fin;
+    const vidas = Array.from({ length: e.maxFallos }, (_, i) => `<span class="${i < r.fallos ? 'perdida' : ''}"></span>`).join('');
+    const teclado = ABC.map((l) => {
+      const clase = l in usadas ? (usadas[l] ? 'ok' : 'mal') : '';
+      return `<button class="tecla ${clase}" data-letra="${l}" ${!puedeJugar || l in usadas ? 'disabled' : ''}>${l}</button>`;
+    }).join('');
+
+    let resultado = '';
+    if (fin) {
+      const gano = r.estado === 'ganada';
+      const bien = gano === yoPregunto;
+      const titulo = yoPregunto
+        ? (gano ? '¡Lo adivinaste! +1' : 'Te ahorcaste…')
+        : (gano ? `${nombreOtro} adivinó tu respuesta` : `¡${nombreOtro} no lo adivinó! +1 para ti`);
+      resultado = `<div class="resultado ${bien ? 'bien' : 'mal'}">
+        <h3>${titulo}</h3>
+        <p>La respuesta era <b>${esc(r.respuesta)}</b></p>
+        <button data-accion="siguiente">Siguiente ronda · ${yoPregunto ? 'ahora respondes tú' : 'ahora preguntas tú'}</button>
+      </div>`;
+    }
+
+    cuerpo = burbuja + `
+      ${!yoPregunto && !fin ? `<div class="centro"><span class="secreto">Tu respuesta: ${esc(r.respuesta)}</span></div>` : ''}
+      <div class="tablero">
+        ${horca(r.fallos, r.estado === 'perdida')}
+        <div>
+          ${mascara(r, yoPregunto, fin)}
+          <div class="vidas">${vidas}<br>${r.fallos} de ${e.maxFallos} fallos</div>
+          <div class="teclado">${teclado}</div>
+          ${puedeJugar ? `<form data-form="arriesgar" class="arriesgar">
+              <div class="fila"><input data-keep="arriesgar" maxlength="60" placeholder="¿Ya sabes la respuesta completa?" autocomplete="off">
+              <button class="sec" type="submit">Arriesgar</button></div>
+              <small>Si fallas, cuenta como un fallo.${r.ultimoIntento ? ` Último intento: “${esc(r.ultimoIntento)}”` : ''}</small>
+            </form>` : ''}
+          ${!yoPregunto && !fin ? `<p class="nota centro"><b>${nombreOtro}</b> está adivinando… las letras grises aún no las descubre.</p>` : ''}
+        </div>
+      </div>${resultado}`;
+    fallosVistos = r.fallos;
+  }
+  if (r.estado !== 'adivinando' && !fin) fallosVistos = 0;
+
+  const historial = e.historial.length ? `<div class="historial"><h4>Rondas anteriores</h4><ul>${e.historial.map((h) =>
+    `<li>${h.adivinada ? '✅' : '💀'} <b>${esc(h.quien)}</b> preguntó “${esc(h.pregunta)}” → <span class="r">${esc(h.respuesta)}</span></li>`).join('')}</ul></div>` : '';
+
+  return `<div class="marcador">${chip(yo)}<div class="ronda-num">RONDA<b>${e.numRonda}</b></div>${chip(otro)}</div>
+    <div class="tarjeta">${cuerpo}</div>${historial}
+    <div class="barra"><button data-accion="salir">Salir de la partida</button></div>`;
+}
+
+function render() {
+  const guardados = {};
+  document.querySelectorAll('[data-keep]').forEach((el) => { guardados[el.dataset.keep] = el.value; });
+  const foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.keep : null;
+
+  if (!sesion) $app.innerHTML = vistaInicio();
+  else if (!estado) $app.innerHTML = logo(false) + '<div class="tarjeta centro"><div class="puntitos"><span></span><span></span><span></span></div><p class="sub">Conectando…</p></div>';
+  else if (estado.jugadores.length < 2 || !estado.ronda) $app.innerHTML = vistaEspera();
+  else $app.innerHTML = vistaJuego();
+
+  for (const [k, v] of Object.entries(guardados)) {
+    const el = document.querySelector(`[data-keep="${k}"]`);
+    if (el && v) el.value = v;
+  }
+  const enfocar = (foco && document.querySelector(`[data-keep="${foco}"]`)) || document.querySelector('[autofocus]');
+  if (enfocar && document.activeElement !== enfocar) enfocar.focus();
+}
+
+// ---------- eventos ----------
+$app.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  let tipo = ev.target.dataset.form;
+  if (tipo === 'crear' && codigoURL) tipo = 'unirse'; // con invitación, Enter en el nombre = unirse
+  const valor = (k) => (document.querySelector(`[data-keep="${k}"]`)?.value || '').trim();
+  try {
+    if (tipo === 'crear' || tipo === 'unirse') {
+      const nombre = valor('nombre');
+      if (!nombre) { document.getElementById('nombre').focus(); return aviso('Escribe tu nombre primero'); }
+      localStorage.setItem('ahorcado-nombre', nombre);
+      if (tipo === 'crear') entrar(await api('/api/crear', { nombre }));
+      else {
+        const codigo = valor('codigo').toUpperCase();
+        if (codigo.length !== 4) return aviso('El código tiene 4 caracteres');
+        entrar(await api('/api/unirse', { nombre, codigo }));
+      }
+    } else if (tipo === 'pregunta') {
+      await accion({ tipo: 'pregunta', texto: valor('pregunta') });
+    } else if (tipo === 'respuesta') {
+      await accion({ tipo: 'respuesta', texto: valor('respuesta') });
+    } else if (tipo === 'arriesgar') {
+      const texto = valor('arriesgar');
+      document.querySelector('[data-keep="arriesgar"]').value = '';
+      if (texto) await accion({ tipo: 'arriesgar', texto });
+    }
+  } catch (e) { aviso(e.message); }
+});
+
+$app.addEventListener('click', (ev) => {
+  const letra = ev.target.closest('[data-letra]');
+  if (letra && !letra.disabled) return accion({ tipo: 'letra', letra: letra.dataset.letra });
+  const b = ev.target.closest('[data-accion]');
+  if (!b) return;
+  const a = b.dataset.accion;
+  if (a === 'idea') { const t = document.querySelector('[data-keep="pregunta"]'); t.value = b.dataset.texto; t.focus(); }
+  if (a === 'copiar') navigator.clipboard.writeText(b.dataset.texto).then(() => aviso('Enlace copiado'), () => aviso('No se pudo copiar'));
+  if (a === 'siguiente') accion({ tipo: 'siguiente' });
+  if (a === 'salir' && confirm('¿Salir de la partida?')) salir();
+  if (a === 'crear-otra') { history.replaceState(null, '', location.pathname); location.reload(); }
+});
+
+// Teclado físico para adivinar letras
+document.addEventListener('keydown', (ev) => {
+  if (!estado || !estado.ronda || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+  const r = estado.ronda;
+  if (r.estado !== 'adivinando' || r.preguntador !== estado.yo) return;
+  const l = ev.key.toLocaleUpperCase('es');
+  if (ABC.includes(l) && !r.letras.some((x) => x.l === l)) accion({ tipo: 'letra', letra: l });
+});
+
+if (sesion) conectar();
+render();
+</script>
+</body>
+</html>
