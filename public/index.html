@@ -289,18 +289,11 @@ const lluviasHechas = new Set();
 const besoVisto = new Set();
 
 // Termómetro: cambia el fondo por nivel y avisa cuando se desbloquea uno nuevo.
-const NIVELES = [
-  null,
-  '🔓 Nivel 2: ya entraron en calor 😊',
-  '🔓 Nivel 3: esto se está poniendo interesante 👀',
-  '🔓 Nivel 4: ¿alguien más siente calor? 🔥',
-];
 let nivelVisto = null;
 function revisarTermometro(e) {
   const nivel = e.calor >= 100 ? 4 : e.calor >= 75 ? 3 : e.calor >= 50 ? 2 : e.calor >= 25 ? 1 : 0;
   document.body.classList.remove('nivel-1', 'nivel-2', 'nivel-3', 'nivel-4');
   if (nivel) document.body.classList.add('nivel-' + nivel);
-  if (nivelVisto !== null && nivel > nivelVisto && NIVELES[nivel]) aviso(NIVELES[nivel]);
   nivelVisto = nivel;
   const clave = 'ahorcado-100-' + e.codigo;
   if (e.calor >= 100 && !localStorage.getItem(clave)) {
@@ -308,7 +301,7 @@ function revisarTermometro(e) {
     lluvia(); setTimeout(lluvia, 1200);
     const capa = document.createElement('div');
     capa.className = 'capa-dos';
-    capa.innerHTML = '<div><div class="grande">🌡️</div><p>Termómetro al 100%…<br>esto ya no es un juego 👀</p><p style="font-size:30px">¿Cuándo se ven?</p><small>toca para cerrar</small></div>';
+    capa.innerHTML = '<div><div class="grande">♥</div><p>Esto ya no es un juego…</p><p style="font-size:30px">¿Cuándo se ven?</p><small>toca para cerrar</small></div>';
     capa.onclick = () => capa.remove();
     document.body.appendChild(capa);
   }
@@ -517,18 +510,18 @@ function vistaJuego() {
           <button class="ancho" type="submit">Enviar pregunta</button>
         </form>`;
     } else {
-      cuerpo = `<div class="espera"><b>${nombreOtro}</b> está pensando una pregunta para ti… ojalá sea atrevida 😏<div class="puntitos"><span></span><span></span><span></span></div></div>`;
+      cuerpo = `<div class="espera"><b>${nombreOtro}</b> está pensando una pregunta para ti… <div class="puntitos"><span></span><span></span><span></span></div></div>`;
     }
   } else if (r.estado === 'respondiendo') {
     if (!yoPregunto) {
       cuerpo = burbuja + `<form data-form="respuesta">
           <label>Tu respuesta secreta</label>
           <input data-keep="respuesta" maxlength="40" placeholder="Por ejemplo: pizza" autocomplete="off" autofocus>
-          <p class="nota">${nombreOtro} no la verá: tendrá que adivinarla jugando al ahorcado. Mejor corta (una a tres palabras). Los acentos no importan. Puedes usar números: si falla uno, le cuenta doble 😈</p>
+          <p class="nota">${nombreOtro} no la verá: tendrá que adivinarla jugando al ahorcado. Mejor corta (una a tres palabras). Los acentos no importan. Puedes usar números: si falla uno, le cuenta doble.</p>
           <button class="ancho" type="submit">Guardar respuesta</button>
         </form>`;
     } else {
-      cuerpo = burbuja + `<div class="espera"><b>${nombreOtro}</b> está escribiendo su respuesta en secreto… ¿será sincera? 👀<div class="puntitos"><span></span><span></span><span></span></div></div>`;
+      cuerpo = burbuja + `<div class="espera"><b>${nombreOtro}</b> está escribiendo su respuesta en secreto… <div class="puntitos"><span></span><span></span><span></span></div></div>`;
     }
   } else {
     const usadas = Object.fromEntries(r.letras.map((x) => [x.l, x.ok]));
@@ -539,7 +532,7 @@ function vistaJuego() {
       return `<button class="tecla ${extra} ${clase}" data-letra="${l}" ${!puedeJugar || l in usadas ? 'disabled' : ''}>${l}</button>`;
     };
     const teclado = ABC.map((l) => tecla(l)).join('')
-      + `</div><div class="numeros-titulo">Números · fallar uno cuenta <b>doble</b> ⚠️</div><div class="teclado numeros">`
+      + `</div><div class="numeros-titulo">Números · fallar uno cuenta <b>doble</b></div><div class="teclado numeros">`
       + '1234567890'.split('').map((n) => tecla(n, 'num')).join('');
 
     let resultado = '';
@@ -549,24 +542,24 @@ function vistaJuego() {
       const gano = r.estado === 'ganada';
       const bien = gano === yoPregunto;
       const titulo = yoPregunto
-        ? (gano ? '¡Lo adivinaste! Me conoces demasiado 😏' : 'Te ahorcaste… te toca reto 😅')
-        : (gano ? `${nombreOtro} te leyó la mente 👀` : `¡${nombreOtro} no lo adivinó! Le toca reto 😅`);
+        ? (gano ? '¡Lo adivinaste! Me conoces demasiado' : 'Te ahorcaste… te toca reto')
+        : (gano ? `${nombreOtro} te leyó la mente` : `¡${nombreOtro} no lo adivinó! Le toca reto`);
       let reto = '';
       if (r.reto) {
         const mio = r.reto.para === yo;
         const quien = mio ? '<b>ti</b>' : `<b>${nombreOtro}</b>`;
         if (r.reto.pasado) {
-          reto = `<div class="reto pasado"><div class="reto-texto">🙈 ${mio ? 'Pasaste este reto' : `${nombreOtro} pasó este reto`}</div>
-            <small>${mio ? 'El próximo te tocará un poquito más atrevido 😊' : 'Su próximo reto será un poquito más atrevido 😊'}</small></div>`;
+          reto = `<div class="reto pasado"><div class="reto-texto">${mio ? 'Pasaste este reto' : `${nombreOtro} pasó este reto`}</div>
+            <small>${mio ? 'El próximo te tocará un poquito más atrevido' : 'Su próximo reto será un poquito más atrevido'}</small></div>`;
         } else if (r.reto.cumplido) {
-          reto = `<div class="reto cumplido"><div class="reto-quien">✅ Reto cumplido por ${quien}</div>
-            <div class="reto-texto">${esc(r.reto.texto)}</div><small>+10 al termómetro 🌡️</small></div>`;
+          reto = `<div class="reto cumplido"><div class="reto-quien">Reto cumplido por ${quien}</div>
+            <div class="reto-texto">${esc(r.reto.texto)}</div></div>`;
         } else {
-          reto = `<div class="reto"><div class="reto-quien">${r.reto.picante ? '✨ Reto atrevido' : '🎯 Reto'} para ${quien}</div>
+          reto = `<div class="reto"><div class="reto-quien">${r.reto.picante ? 'Reto atrevido' : 'Reto'} para ${quien}</div>
             <div class="reto-texto">${esc(r.reto.texto)}</div>
-            <small>${mio ? 'Se vale cumplirlo por chat 😉' : 'Cuando lo cumpla, sube el termómetro 🌡️'}</small>
-            ${mio ? `<div class="reto-botones"><button class="paso hecho" data-accion="cumplido">✅ Lo cumplí</button>
-              ${!r.reto.picante ? '<button class="paso" data-accion="paso">🙈 Paso</button>' : ''}</div>` : ''}</div>`;
+            <small>${mio ? 'Se vale cumplirlo por chat' : 'Que no se le olvide cumplirlo'}</small>
+            ${mio ? `<div class="reto-botones"><button class="paso hecho" data-accion="cumplido">Lo cumplí</button>
+              ${!r.reto.picante ? '<button class="paso" data-accion="paso">Paso</button>' : ''}</div>` : ''}</div>`;
         }
       }
       if (especial && !lluviasHechas.has(e.numRonda)) { lluviasHechas.add(e.numRonda); lluvia(especial.t); }
@@ -601,7 +594,7 @@ function vistaJuego() {
   if (r.estado !== 'adivinando' && !fin) fallosVistos = 0;
 
   const historial = e.historial.length ? `<div class="historial"><h4>Rondas anteriores</h4><ul>${e.historial.map((h) =>
-    `<li>${h.adivinada ? '✅' : '💀'} <b>${esc(h.quien)}</b> preguntó “${esc(h.pregunta)}” → <span class="r">${esc(h.respuesta)}</span></li>`).join('')}</ul></div>` : '';
+    `<li>${h.adivinada ? '✓' : '✗'} <b>${esc(h.quien)}</b> preguntó “${esc(h.pregunta)}” → <span class="r">${esc(h.respuesta)}</span></li>`).join('')}</ul></div>` : '';
 
   // Ronda 8: el 8 se acuesta y se vuelve ∞
   let ocho = '';
@@ -623,12 +616,9 @@ function vistaJuego() {
     ? `<button class="marca juntos" data-accion="nada" title="${esc(dos.frase)}">♥</button>`
     : `<button class="marca ${e.miMarca ? 'puesta' : ''} ${Date.now() < llamarHasta ? 'llama' : ''}" data-accion="marca" aria-label="corazón">${e.miMarca ? '♥' : '♡'}</button>`;
 
-  revisarTermometro(e);
-  const termo = `<div class="termo" title="Sube con cada ronda, cada reto cumplido… y otras cosas 😉">🌡️
-    <div class="termo-barra"><i style="width:${Math.max(3, e.calor)}%"></i></div>${e.calor}%</div>`;
+  revisarTermometro(e); // invisible: solo calienta el fondo poco a poco
 
   return `<div class="marcador">${chip(yo)}<div class="ronda-num">RONDA<b class="${ocho}">${e.numRonda}</b></div>${chip(otro)}</div>
-    ${termo}
     <div class="tarjeta">${cuerpo}</div>${historial}
     <div class="barra">${marca}<button data-accion="salir">Salir de la partida</button></div>`;
 }
@@ -740,7 +730,7 @@ document.addEventListener('visibilitychange', () => {
   const r = estado && estado.ronda;
   const meToca = r && ((r.preguntador === estado.yo && ['preguntando', 'adivinando'].includes(r.estado))
     || (r.preguntador !== estado.yo && r.estado === 'respondiendo'));
-  document.title = document.hidden && meToca ? '¿sigues ahí? 👀' : 'El ahorcado de Claudio';
+  document.title = document.hidden && meToca ? '¿sigues ahí?' : 'El ahorcado de Claudio';
 });
 
 if (sesion) conectar();
