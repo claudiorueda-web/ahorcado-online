@@ -112,6 +112,9 @@
   .vidas span { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--ok); margin: 0 3px -2px; }
   .vidas span.perdida { background: var(--linea); }
   .teclado { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
+  .teclado.numeros { grid-template-columns: repeat(10, 1fr); gap: 4px; }
+  .numeros-titulo { font-size: 12px; color: var(--suave); text-align: center; margin: 8px 0 5px; }
+  .tecla.num { padding: 7px 0; font-size: 15px; background: #fff7ed; border-color: #fed7aa; box-shadow: 0 3px 0 #fed7aa; }
   .tecla { padding: 10px 0; font-size: 17px; border-radius: 10px; background: #fff; color: var(--tinta);
     border: 2px solid var(--linea); box-shadow: 0 3px 0 var(--linea); }
   .tecla.ok { background: var(--ok); border-color: var(--ok); color: #fff; box-shadow: none; opacity: 1; }
@@ -126,6 +129,11 @@
   .resultado.mal { background: #fde8e8; }
   .resultado h3 { margin: 0 0 4px; font-size: 24px; }
   .resultado p { margin: 0 0 12px; color: var(--suave); }
+  .reto { background: linear-gradient(135deg, #3b0764, #9d174d); color: #fff; border-radius: 16px; padding: 14px 16px; margin: 0 0 14px;
+    box-shadow: 0 8px 24px rgba(157,23,77,.35); animation: aparecer .8s ease; }
+  .reto-quien { font-size: 13px; opacity: .85; letter-spacing: .5px; }
+  .reto-texto { font-size: 19px; font-weight: 800; margin: 6px 0; line-height: 1.35; }
+  .reto small { opacity: .7; }
 
   /* Historial */
   .historial { margin-top: 18px; background: rgba(255,255,255,.08); border-radius: 18px; padding: 14px 18px; color: #fff; }
@@ -399,14 +407,17 @@ function horca(fallos, perdida, libre) {
     '<line x1="140" y1="138" x2="120" y2="178"/>',
     '<line x1="140" y1="138" x2="160" y2="178"/>',
   ];
+  // Con 3 fallos: cabeza → cuerpo y brazos → piernas
+  const cuantas = (f) => (estado && estado.maxFallos === 3 ? [0, 1, 4, 6][Math.min(f, 3)] : f);
   const nuevas = fallos > fallosVistos;
-  const dibujo = partes.slice(0, fallos).map((p, i) =>
-    p.replace('/>', ` class="parte${nuevas && i >= fallosVistos ? ' nueva' : ''}"/>`)).join('');
+  const antes = cuantas(fallosVistos);
+  const dibujo = partes.slice(0, cuantas(fallos)).map((p, i) =>
+    p.replace('/>', ` class="parte${nuevas && i >= antes ? ' nueva' : ''}"/>`)).join('');
   const cara = perdida && !libre
     ? '<path class="parte" style="stroke-width:3" d="M132 56l6 6m0-6l-6 6M142 56l6 6m0-6l-6 6"/>' : '';
   const corazon = (x, y, k) => `<path class="corazon" d="M${x} ${y + 9 * k}c-${13 * k}-${9 * k}-${12 * k}-${19 * k}-${5 * k}-${19 * k}c${3 * k} 0 ${5 * k} ${3 * k} ${5 * k} ${5 * k}c0-${2 * k} ${2 * k}-${5 * k} ${5 * k}-${5 * k}c${7 * k} 0 ${8 * k} ${10 * k}-${5 * k} ${19 * k}z"/>`;
   const extra = (libre ? corazon(140, 26, 1) : '<line x1="140" y1="18" x2="140" y2="45"/>')
-    + (corazonEnMano ? (fallos >= 4 ? corazon(172, 116, 0.7) : corazon(100, 70, 0.8)) : '');
+    + (corazonEnMano ? (cuantas(fallos) >= 4 ? corazon(172, 116, 0.7) : corazon(100, 70, 0.8)) : '');
   return `<svg class="horca" viewBox="0 0 200 220" aria-label="Fallos: ${fallos}">
     <line x1="20" y1="208" x2="120" y2="208"/><line x1="50" y1="208" x2="50" y2="18"/>
     <line x1="50" y1="18" x2="140" y2="18"/><line x1="50" y1="50" x2="82" y2="18"/>
@@ -463,27 +474,30 @@ function vistaJuego() {
           <button class="ancho" type="submit">Enviar pregunta</button>
         </form>`;
     } else {
-      cuerpo = `<div class="espera"><b>${nombreOtro}</b> está pensando una pregunta para ti…<div class="puntitos"><span></span><span></span><span></span></div></div>`;
+      cuerpo = `<div class="espera"><b>${nombreOtro}</b> está pensando una pregunta para ti… ojalá sea atrevida 😏<div class="puntitos"><span></span><span></span><span></span></div></div>`;
     }
   } else if (r.estado === 'respondiendo') {
     if (!yoPregunto) {
       cuerpo = burbuja + `<form data-form="respuesta">
           <label>Tu respuesta secreta</label>
           <input data-keep="respuesta" maxlength="40" placeholder="Por ejemplo: pizza" autocomplete="off" autofocus>
-          <p class="nota">${nombreOtro} no la verá: tendrá que adivinarla jugando al ahorcado. Mejor corta (una a tres palabras). Los acentos no importan.</p>
+          <p class="nota">${nombreOtro} no la verá: tendrá que adivinarla jugando al ahorcado. Mejor corta (una a tres palabras). Los acentos no importan. Puedes usar números: si falla uno, le cuenta doble 😈</p>
           <button class="ancho" type="submit">Guardar respuesta</button>
         </form>`;
     } else {
-      cuerpo = burbuja + `<div class="espera"><b>${nombreOtro}</b> está escribiendo su respuesta en secreto…<div class="puntitos"><span></span><span></span><span></span></div></div>`;
+      cuerpo = burbuja + `<div class="espera"><b>${nombreOtro}</b> está escribiendo su respuesta en secreto… ¿será sincera? 👀<div class="puntitos"><span></span><span></span><span></span></div></div>`;
     }
   } else {
     const usadas = Object.fromEntries(r.letras.map((x) => [x.l, x.ok]));
     const puedeJugar = yoPregunto && !fin;
     const vidas = Array.from({ length: e.maxFallos }, (_, i) => `<span class="${i < r.fallos ? 'perdida' : ''}"></span>`).join('');
-    const teclado = ABC.map((l) => {
+    const tecla = (l, extra = '') => {
       const clase = l in usadas ? (usadas[l] ? 'ok' : 'mal') : '';
-      return `<button class="tecla ${clase}" data-letra="${l}" ${!puedeJugar || l in usadas ? 'disabled' : ''}>${l}</button>`;
-    }).join('');
+      return `<button class="tecla ${extra} ${clase}" data-letra="${l}" ${!puedeJugar || l in usadas ? 'disabled' : ''}>${l}</button>`;
+    };
+    const teclado = ABC.map((l) => tecla(l)).join('')
+      + `</div><div class="numeros-titulo">Números · fallar uno cuenta <b>doble</b> ⚠️</div><div class="teclado numeros">`
+      + '1234567890'.split('').map((n) => tecla(n, 'num')).join('');
 
     let resultado = '';
     especial = fin ? secreto(r.respuesta) : null;
@@ -492,13 +506,19 @@ function vistaJuego() {
       const gano = r.estado === 'ganada';
       const bien = gano === yoPregunto;
       const titulo = yoPregunto
-        ? (gano ? '¡Lo adivinaste! +1' : 'Te ahorcaste…')
-        : (gano ? `${nombreOtro} adivinó tu respuesta` : `¡${nombreOtro} no lo adivinó! +1 para ti`);
+        ? (gano ? '¡Lo adivinaste! Me conoces demasiado 😏' : 'Te ahorcaste… y eso se paga 😈')
+        : (gano ? `${nombreOtro} te leyó la mente 👀` : `¡${nombreOtro} no lo adivinó! Ahora le toca pagar 😈`);
+      const reto = r.reto
+        ? `<div class="reto"><div class="reto-quien">🔥 Reto para ${r.reto.para === yo ? '<b>ti</b>' : `<b>${nombreOtro}</b>`}</div>
+            <div class="reto-texto">${esc(r.reto.texto)}</div>
+            <small>${r.reto.para === yo ? 'Cúmplelo antes de la siguiente ronda… se vale por chat 😉' : `Que no se te escape: exígele que lo cumpla 😏`}</small></div>`
+        : '';
       if (especial && !lluviasHechas.has(e.numRonda)) { lluviasHechas.add(e.numRonda); lluvia(especial.t); }
       resultado = `<div class="resultado ${especial ? 'especial' : bien ? 'bien' : 'mal'}">
         <h3>${titulo}</h3>
         ${especial ? `<p class="frase">✦ ${esc(especial.frase)} ✦</p>` : ''}
         <p>La respuesta era <b>${esc(r.respuesta)}</b></p>
+        ${reto}
         <button data-accion="siguiente">Siguiente ronda · ${yoPregunto ? 'ahora respondes tú' : 'ahora preguntas tú'}</button>
       </div>`;
     }

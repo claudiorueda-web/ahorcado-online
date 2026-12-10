@@ -8,7 +8,49 @@ const path = require('path');
 const crypto = require('crypto');
 
 const PUERTO = Number(process.env.PORT) || 3000;
-const MAX_FALLOS = 6;
+const MAX_FALLOS = 3;
+
+// Retos para quien pierde la ronda. Suben de tono con las rondas.
+const RETOS = [
+  [ // rondas 1–3
+    'Manda un audio diciendo el nombre del otro como si lo extrañaras',
+    'Di tres cosas que te gustan del otro',
+    'Cuenta un recuerdo de ustedes que nunca le contaste a nadie',
+    'Dedícale una canción ahorita mismo',
+    'Escríbele un piropo cursi, de los malos',
+  ],
+  [ // rondas 4–6
+    'Manda una selfie con tu mejor mirada',
+    'Confiesa la última vez que pensaste en el otro',
+    'Manda un audio diciendo "te extraño", aunque sea en broma',
+    'Dile qué es lo primero que notaste de él/ella',
+    'Escribe el piropo que nunca te atreviste a decir',
+  ],
+  [ // rondas 7–9
+    'Describe en una frase cómo sería su próximo beso',
+    'Manda una foto de tu sonrisa más coqueta',
+    'Confiesa qué es lo que más se te antoja del otro',
+    'Elige: beso en la mejilla, en el cuello o en la boca… y explica por qué',
+    'Manda un audio susurrando algo que le daría pena oír',
+  ],
+  [ // ronda 10 en adelante
+    'Dile qué le harías si estuviera ahí ahorita',
+    'Manda una foto de tus labios',
+    'Confiesa tu fantasía más inocente con el otro',
+    'Escribe cómo empezaría su próxima cita… y cómo terminaría',
+    'Manda un audio diciendo "ven" de la forma más convincente posible',
+    'La siguiente pregunta la hace quien ganó… y tiene que ser atrevida',
+  ],
+];
+
+function elegirReto(sala) {
+  const nivel = RETOS[Math.min(RETOS.length - 1, Math.floor((sala.numRonda - 1) / 3))];
+  const libres = nivel.filter((t) => !sala.retosUsados.has(t));
+  const lista = libres.length ? libres : nivel;
+  const texto = lista[crypto.randomInt(lista.length)];
+  sala.retosUsados.add(texto);
+  return texto;
+}
 const INACTIVIDAD_MS = 3 * 60 * 60 * 1000; // se borra una sala tras 3 h sin uso
 const HTML = path.join(__dirname, 'public', 'index.html');
 // Clave que solo se entrega cuando los dos jugadores marcan lo mismo (variable de entorno o archivo local).
@@ -35,7 +77,9 @@ function base(ch) {
   if (c === 'Ñ') return 'Ñ';
   return c.normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
-const esLetra = (ch) => /^[A-ZÑ]$/.test(base(ch));
+// Letras y números se adivinan; un número fallado cuenta doble.
+const esLetra = (ch) => /^[A-ZÑ0-9]$/.test(base(ch));
+const esNumero = (ch) => /^[0-9]$/.test(ch);
 const limpiar = (t, max) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const comparable = (t) => [...t].filter(esLetra).map(base).join('');
 const letrasDe = (t) => new Set([...t].filter(esLetra).map(base));
@@ -60,6 +104,8 @@ function revisar(sala) {
   const pregunta = sala.jugadores[sala.turno];
   const responde = sala.jugadores[1 - sala.turno];
   (r.estado === 'ganada' ? pregunta : responde).puntos++;
+  // Pierde quien se ahorcó, o quien respondió si le adivinaron
+  r.reto = { para: r.estado === 'ganada' ? 1 - sala.turno : sala.turno, texto: elegirReto(sala) };
   sala.historial.push({
     quien: pregunta.nombre,
     pregunta: r.pregunta,
@@ -95,7 +141,7 @@ function accion(sala, jugadorId, d) {
     case 'respuesta':
       if (soyQuienPregunta || r.estado !== 'respondiendo') return 'No es tu turno';
       t = limpiar(d.texto, 40);
-      if (![...t].some(esLetra)) return 'La respuesta necesita al menos una letra';
+      if (![...t].some(esLetra)) return 'La respuesta necesita al menos una letra o número';
       r.respuesta = t;
       r.estado = 'adivinando';
       break;
@@ -103,10 +149,10 @@ function accion(sala, jugadorId, d) {
     case 'letra': {
       if (!soyQuienPregunta || r.estado !== 'adivinando') return 'No es tu turno';
       const l = base(String(d.letra || '').slice(0, 1));
-      if (!/^[A-ZÑ]$/.test(l)) return 'Letra no válida';
+      if (!/^[A-ZÑ0-9]$/.test(l)) return 'Letra no válida';
       if (r.letras.includes(l)) return null;
       r.letras.push(l);
-      if (!letrasDe(r.respuesta).has(l)) r.fallos++;
+      if (!letrasDe(r.respuesta).has(l)) r.fallos = Math.min(MAX_FALLOS, r.fallos + (esNumero(l) ? 2 : 1));
       revisar(sala);
       break;
     }
@@ -166,6 +212,7 @@ function vista(sala, jugadorId) {
     pregunta: r.pregunta,
     fallos: r.fallos,
     ultimoIntento: r.ultimoIntento || null,
+    reto: fin ? r.reto || null : null,
     letras: r.letras.map((l) => ({ l, ok: objetivo.has(l) })),
     respuesta: veTodo ? r.respuesta : null,
     mascara: r.respuesta
@@ -265,7 +312,7 @@ const servidor = http.createServer(async (req, res) => {
         const jugador = nuevoJugador(d.nombre);
         const sala = {
           codigo: nuevoCodigo(), jugadores: [jugador], turno: 0, numRonda: 0,
-          ronda: null, historial: [], actividad: Date.now(),
+          ronda: null, historial: [], retosUsados: new Set(), actividad: Date.now(),
         };
         salas.set(sala.codigo, sala);
         return json(res, 200, { codigo: sala.codigo, jugador: jugador.id });
