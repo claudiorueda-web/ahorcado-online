@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ahorcado de preguntas</title>
+<title>El ahorcado de Claudio</title>
 <style>
   * { box-sizing: border-box; }
   :root {
@@ -124,7 +124,18 @@
   .historial li { margin: 6px 0; line-height: 1.35; }
   .historial ul { margin: 0; padding-left: 0; list-style: none; }
   .historial .r { font-weight: 800; color: var(--oro); }
-  .barra { display: flex; justify-content: flex-end; margin-top: 10px; }
+  .barra { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+  .barra .marca { font-size: 20px; padding: 4px 10px; color: rgba(255,255,255,.28); animation: asomar 9s ease-in-out infinite; }
+  .barra .marca.puesta { color: #fb7185; animation: none; }
+  .barra .marca.llama { color: #fda4af; animation: llamar .9s ease-in-out infinite; }
+  .barra .marca.juntos { color: #e11d48; font-size: 26px; animation: latir 1.1s ease-in-out infinite; cursor: default; }
+  @keyframes asomar { 0%, 85%, 100% { transform: scale(1); } 90% { transform: scale(1.35); color: rgba(255,255,255,.6); } }
+  @keyframes llamar { 50% { transform: scale(1.5); } }
+  .capa-dos { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; text-align: center; padding: 24px;
+    background: radial-gradient(circle, rgba(190,24,93,.55), rgba(30,27,75,.85)); color: #fff; animation: aparecer 1s ease; cursor: pointer; }
+  .capa-dos .grande { font-size: 90px; animation: latir 1.1s ease-in-out infinite; }
+  .capa-dos p { font-size: 24px; font-weight: 800; max-width: 460px; margin: 12px auto; line-height: 1.35; }
+  .capa-dos small { opacity: .6; }
   .barra button { background: transparent; box-shadow: none; color: rgba(255,255,255,.7); font-size: 13px; font-weight: 700; }
 
   /* Detalles */
@@ -177,16 +188,19 @@ const GENERALES = [
 ];
 const CON_HISTORIA = [
   '¿Qué fecha nunca olvidas?', '¿Qué apodo nunca vas a olvidar?', '¿Qué canción te dedicaron alguna vez?',
-  '¿Qué animal te recuerda a alguien?', '¿Qué es lo más loco que te pasó visitando a alguien?',
-  '¿Qué canción le dedicaste a alguien?', '¿Qué música te recuerda a alguien?',
-  '¿Cuántas veces hacen falta para no olvidar a alguien?', '¿Qué materia te recuerda a alguien?',
-  '¿Qué otro animal te recuerda a alguien?',
+  '¿Qué es lo que nunca te atreviste a decir?', '¿Qué animal te recuerda a alguien?',
+  '¿A quién besarías ahora mismo?', '¿Qué es lo más loco que te pasó visitando a alguien?',
+  '¿Qué harías si nadie se enterara?', '¿Qué canción le dedicaste a alguien?',
+  '¿Qué parte de una cita es tu favorita?', '¿Qué música te recuerda a alguien?',
+  '¿Qué es lo primero que notas de alguien?', '¿Cuántas veces hacen falta para no olvidar a alguien?',
+  '¿Dónde sería un buen lugar para un primer beso?', '¿Qué materia te recuerda a alguien?',
+  '¿Qué te gustaría que te dijeran hoy?', '¿Qué otro animal te recuerda a alguien?',
 ];
 const IDEAS = CON_HISTORIA.flatMap((h, i) => [GENERALES[(i * 2) % GENERALES.length], h, GENERALES[(i * 2 + 1) % GENERALES.length]]);
 
 // ---------- detalles escondidos ----------
 // Frases cifradas: solo se pueden leer escribiendo la palabra correcta en el juego.
-const SECRETOS = ["9505n4S9evK2sb0U.HQIGNMCzqTVEN2wB1CIDV5LROfSsqL4sLCFd//qqhkFCVdNgJEXWKgWpOdalOa5wwPl8ZQul6MM/jWzcq1B5","9YjVbBdkx5OrNJym.WHrxicucWGKNzbT3pY6+ZDUb16xGhXI2EhjGW5GVJHpPjjwjBXQlDWnMrmy3/h2YupCP8YX0D+pRaHHxhR08","TANaVSaLWAtoM3IA.TA0/3gv4zFm2CsS1kekTvydKVoCrhDel9uQiKH9u+mMFJDfyjA4MZ0kbF48/PYOxsf3ep11EyJ/a6zOxG+PGZ+skYcP9","2b28MFLt0fcCAMrx.qIDgTbsfpFhw3i3mSS6rC8+268NNod3XzSDVeed1rLn/FibnxzIfcD9uyRzZLPOTL6nCk8abIXxn2yHW+/d5t85ckyZn","Q7E5W2E6ST2vPyyY.nVYaiuV3JKaKjgxYEVeUvDfRlvLbRvzJGYfsA742GvvBYEk/8nK/jcx2cnYv9sEHL2wXpof/","LgmDsUv2MO1+YkqF.6rjxSAvG/H7LDShRG9ja0QGWpUgockkigtuFXj7hMET2w+PP5foBRtvzWwliEbtNxQF/DEHc","tKedf/OIVZsYlkfU.TQPc9m3nYvw31KxySZGYpTQRUO0i1I46A+A8lp5Puz1z93ppCfDKvKJ9teyrzsz5kftF8iFK/DmeyiKEXlMi","Ucj1K7XDWqPOnnDm.wkzUk2SUeL1sIhkmiwqIGVJurro3ckdED7zD/q/2EWsxP9GooCM6Y7t83eCZTrEV+h0wsApqWxyCO/f/aMpI5NoQAro8m4zuFpA9M+OvjxKektGe5kOFqGA=","1l4GCr2Xymjsx62Z.altSkbnDDFAdBVKSge5Eq91EpCv/NEfpX+SicjbhyHoc+xOThbeF0Oo9TJgx5llILIO4SRwvz0h73DVqUFL8r5e/bE6EoB8ywZhXyTvapMKgMq60iH7a3b4=","JB6AgrNhzANZOr+9.yx7ndBp/K9AFUzAK7d6a7eR8AdjdHvLHaMyXPk6h/7rMAw1qUk5pqrfZY7FI5epBo15Uo/Zq45QxhbFjalgjMop8cbvTvkA=","ujC0o8+pDztc4P63.hRNKoCu07VZiK4Vzfgwo59vOgBYGHsOSuBOi1QNOKJs1WwWOk3pivjMuLMYLKDFtpLVrDnKcq6ICVF60MwWdyTbNBCKRou4=","K8a2TSPQlBaVR+G+.7Ba6CdzhkqXxB7gmlrRm6d0Tchb/ILAC22XeSQ1hIxTmBJ+gGJkY/RAHdBqaFAc3BrXpTjpO9CE0KwAfcG7tiTuapUd0mbA=","f4ohDqF5AszXrLW6.7KYoUp8lV3i7l7ErfIXxj4h6+jhLFc9QBOg6STcvfsVLL43HbLVPou/QrwBhZ9a3Jrl/G0DfdLKAmSHoQ/Q=","G/VnBPV31A9Y6vCh.45qMtKd3gFKJWBwYBwiP5Wbh1VIY2TGvQFsHhfXTPZALEBFHcJ4yCmy63XOHDg5IYegLqfX8uoqhUrPtqU8=","zMTmLHuThZGwZYbG.vu+xjIlLrm65q4O4lKjXKewvTjab466gV5p07lkPNFsrVA5FLjK9ZweYeQhQwyeUHykQCQgnI/svd09XJCPeNtT0COwMYq3ldC3VW/oE9AR6bzNDGsg=","NwJ+NzIXDFQeq/Hp.advlPuc4M/ehZ6kRwDehm87xEiz8cfbhqmCCr/3Hd1oWh1NAWKW1Epfjj9yOClUYgddIrxJlktY+pBMg8TFsdQyXZkm9NFaHKvdvlRMV+zksKsvue+4=","/OG4gdc7v0kLEtd7.ia3QrwONoz28fZGpkv2Bkh/xfplKGQq3FaacbCt45FuDl1lfbEybck9Uops+qst/Swq5UBEUFq67Hw3yM1qvspxVMI7vakgNEsLiE8Od7UmM3AsOSV0=","gcgv0kq7IJbzhv6o.kqaJYoubWBDn/adb+iJ9ueYhwqHeiKVqXCz+s2wbirAasVFyrdcz5PGzRX6cURuElR/tL0UxCSXVDuQannu0enZFmIWTy8TpxV6UvwvN26enS7dG2J0=","MSk6GYDUGJnAP5vw.H++Bwe2g7c5AR6Qxm01+wdT937xc7HAL8bLtnxydQdZYPHxlDHjM4d0bfBTI+bS48FfQgzFRXJJ5swaxc+uO3Hmvlar8IXU2ji2R6WX+4MppfxhxGvE=","iO/0Kj6A9ihHM1ih.iubYZVCvL+a/10cCE3eYhJGzll4IG3oC7OZtnViB6IXCh/pbhMAMtdMpsRBNBdlh94PZu9riBDwLs9xfWqYexxTdg+/M8kJGnOlKEMs2","m93cfIkjv8PoOiuF.7jr8y34BkOMB04UaVO0dBY0zedfa92SKMZxRK1cyZukKAKL86HOQ0PJ/4AwLy+bUO6bOuLOg2R9FMZkVhlfQeNMnvZOXnxYSodhNLz2L","RkiGc0WDHshSDg37.LsWaDJWKLT5Y9mEh1uEsDfD45H69B5xBKHJE+CKhQljIViAaKOZjYWXaKllOv2QZRQd/04C0bzB4/XJ9YigK1/onaEg+DyDj6mwbTDdsd+BeqFf7D/01LLrzUBhvkxQ1QQ==","GfTI8THG36IbkBV+.gx6dQPwZ6fyVA96tphxGQX6mWNHcGOQ5M9LcOPj9gLJ/mGFgpSMcSpiKhKIQStxOweEHqNvVESNey0+L8zWqRWl97tA33JFOr4U1Rbe6zCo0M0U7lkqYPtHGmn5VE7mRvg==","w38UN58jxCNeZ9RV.lfWvDAQ5ubiWQJK9ai8IOFMVPjxiEezPUwaPJiXkmnueRRRQD/MPeQfhOWGzUnf7CSoS8gFznxM5jYRrlhpZFgfVFKmJjG8xz1nLOSrXR15IfzihKXrGG2faszAP6CN8zQ==","wtcEp3j7Wyduk8I5.8VZZRhcCVs3f8cf7xlXz8Ogujj/8EMzsyMBIlBQXav8/vmBsNQESghNnTQcGvZ2LANq4EnSLXGX0WNibMcb9W/ScI2QOOGCDNJ16DbE4kckEqlNhYE3Wp6JwkTp285jV9g==","7Ln7VEpBsrxTwIL5.HJ0o5WcSP3H5B/uJmKnPgk8/8xKnhVw0MNIExRqb3BMASabAefQD4yZJRMMy46twC8Ek0bEWMpXm3zgM1DsE2gZyM6s4pHVlnK39VD1twGIXaO/+1Wt/zrhBxtjnGSlREMY5clLtvdLnbywZCFeQLbIK","w5jVTeo49Bu00fJ8.lXw35cVAjkcuJzL5f07nOFOUDA2wdpmnmf/ijVSJFx484iDE2Xu1I4ZD9GiEMgCzkf75Pl9ghys1fYEoHhM542jaT3/Yw+p+JGuenrNyqPcpBt9OlOJnu82Fco5XZSOCKniLHa0lxOeBt4PJJ1oUpB1d","LRiQyIkmyZjEQh3f.IeqmUGU6hajZoTxDvYL3K7MbQSs+TBTeSGFaWkTx9Pus8gMX9fe/CzxdoUCWdGEo9+DMnwRJQxVELTd54NgTKb1QuPUF5liM39m7bmVPxjUxUD+bBC3Q41yNPuUm4KOVB0spQN3MJILJGiQf6JXin+Rt","R+4RS8OuKNhhYYJT.R80Rh/6WoCHCgdUTCrWdNTqbJgZ2p7Zt78d1kpvZW8RiTJ0T1xk5JxAEGgTage6HWkGr0c1E01DQatEUWgwrbLMDDqvRblDzt7BKHY4hVb5IPzjEj0m8sQkrcCT2DFanbM9s7JWSxqdUbkE3AVkZhfQZ","8AIZXOTCtut+O6ga.UsAPRxdv5bUD0P/oAj2shrwfPpd+/WPoBvI7SuNF9+WxnpYGwx1+TrwKt9arHNdcUsRrf45oSR0Hmw12h1AoK2h9kyTfGss=","SfN3oTyde4OSbkV7.htfj1T5Jbdc4Q7FHaMyoF3a6FWnwvkPPDrHtBjgdx+VzlyLYvm3k4V4gD57Nv5l++ErdqraZTlJLgYwmirxGhJkDWlPCjU0=","6+C3NozZVCoUbSJ8.gW0evaTQYLVUqJlIGXCIsl/tgfDYMsXxmnUpBjRXrZnuoOYG2cXGMUirleSOpbC2d0DjjIfe6joqvrvMkezMiyIxxoYy4h4=","+DxkAfn2ft34TGcd.Rs4V1vRnb7u5PxZQk3mqWJC/T/Y6py5JYiaS/jitx4xQMfC8alk46yN6IjuiRxDUgJ0NX93G29+yK44NHVRe7D0rmG41b7w="];
+const SECRETOS = ["oqfT9EXG7zSbTn9E.14bNPYygwIObFZA8hMa+OT4PPqH6JfNykQT7sLmUrkv9LJsYGGzFh72HZOIj7y2df4lVY30teWJu9Ybn2As+","nklRMAZ7nDdu+6Q9.NeF+pDJEiJDqxs/Vtx1mZq/+V96fb8hr5E+XfC06XtpLcjLr7950oMUYPMamFWP7zwctqjz5kdW+TbqLoLHV","oupVgDuSU5kLnp4h.xcx1nXHGj5hyxlEpw9IHYBWS/HkxhrQH+MlPyfZBwN2giRwwQ4b0HzDTqGiOOvGsh/jkuCD7fwm9sra14WEx4UcNNI5e","GeqhOD8GfaQ9aHT4./whCBMaS0LXP2F8q7B4bT4gNIdcLBfQ2zHTMp6LIsrfzybd48evw1MDXbXQXxv9yUuYNMxiUhQoEThu3tfi+8lomBBRD","zLaFTJ2lCjpfVeTw.sOdsX3bgTLhJqs2xCqVoTG36l+gMBSyMoKOGN4MxUEnuldom1vZZUe30OBJ+1kAJr5gepL+g","DS+wvadh6dpm+5uj.MdzTQam210OQHUz9p7ECd1f6AlVJD0NV86ZVHlaWZNrW0yKS3dEujHCSMvnWBydKtb28vSJy","50vEDBZuV/sPTe9s.fqibW9eTxjcbN8eQViAFaSrQvtlNetEQ+bk9O9acae2/X2YQa+peKo5bogdb9Yj+565/yJUSkIi4XEvx/d5I","DbFf9dQlLx6os4UD.SwIjDqnmFhuRPZc7HeNNYmDrw+RNH6VES6BkdxnZWrMWjoTRNYBbFASsHmii+n6Vg28gZ/AzCvETlP1+Ervnhfo0BJVPaLuuOfCkVLnZuOJMOiL1gr6yXPs=","m7crWISJVNI/SykT.0T1vcwGQIqkyyrK3l3By9+9N7xV1ZSFep7CbHYgDdSJPYVkyb7+H2Z06xWQXFRHu9xzUyZ0+Zc0ftFMuSX23IZ807LHK8q5HK7P+de5pnE4lwiHOAUuqzLw=","sXr6TudcB/sBUPL6.0LTS0f/0KcXnHQ31QzZwgCAYSZ6zIvH9w8/Ca3cFypfgX73HZUL+yx71UNlWRGM0T0LjaUMmW/wr5CwR8sK4nZMS2NovSkI=","CIxRbt8qgjq2xMip.zWa55LOlqZ2YR13W0R7oJ98osskVOxc0oTQgJgbdWSbJKoJl04EaCP1peIciKR21XIUrtW8iFscr30IGb/vhCqoDw1C716s=","ESjSlJHYw85YKPXU.RXfFzWfK+YD/TmLNue39sUFOeUpmTz1I+zmWFrp5cluOHs1kQpBAmE/P2kgCjY+/HcWAzKyAoHgc0Ydzxs5hDY8izAkklog=","rRrDs0hWpNoSQxL5.fg1b3I9TCyB0k0rxEgy5HrPvVfF0jPBKZoYRet6ahgI94ktgtQZ2sHTCIsA+hAWQoRlGZNNIbTT5A6fqRwo=","i0gkUrxfC+P6Xjo1.UzTKE6dkKNUuU+5/W5PTVNi57+MW3LbQzEUUyAH81wPEGsKTqD3FBZbtqeK6dr1Tm2ANnzXX0SisC0AzSXw=","6LZRJTWFjAjfbGvf.dJBWQ69laa0rBBYbsApcYwzGOrco3Wx3U6f6c4/7/GAC1XIF8+ldhvNIp8i6ajGtfr3aB7naUi8juTG5yQ4ncKtyPHxKIuA+ppzAevtsesOkoWSOVsTeKnl0BqcBriEk","OHAm/mI6VfLCGyOI.zz+C5yJgFkNHhYhNslbCK4OhmlUEGsPqmHSYC9NInXTn1KwZhi0j9Y5i1mgQD1yDy9EA5pP98YJ1xzAfiq331xhIttbDN98c80sD3baRkfyLm7/xp3kViye3TnfU0irW","8JlVyKfDMGCDk7jq.clri5uC1sp+k3X85Bkr8AQnw8Fd4xSPuowM4/nqyXsvFgzQpocaC904y40nHMU8yDl9TVMQyPut82j0RIbZqYqNeiEOuDiJwYSxPe6dnswrwA+asifnbpHzHWpot4UUc","luIoE7yQ+//9QNUa.M4Yvtbxj+YZKCAX2J07vZDAfMrHs2yPdP3LegNHa+ljGwJRPtkWXW5nkvA0aGRyzeIDnCVl2htPs6xyWc4R7MmxcZWWKUjavPuYRSjCy4u7AyUnk9vAaXgIwxlQs/k3z","HMT1QRMMFqo2UebM.zmP/WAqKB69Jf0CHIrrGXoNmE1Ks2RKu/GCZLBfzVNnUd+GcHclejT0/iym4e78ftjVuZV5H96CO+Pe17bvvvV/33T7Dwk3/K3+vQUz6BYUrYmNx1RPGDUP1ENg87woQ","fCFHyhDQI87BVqkq.c5GJEuuUsGKY9ju8/7jRiLepKpHEvj1k/L/7DnlHNtTuDTGDqGMr1rEQ+9tuPSdzV9Rd0yWh6LDqTYw1x7Ausl5RVTDKlsw7EF9HYNU/3xTU/HMchXfA/A==","CgpAvl8/59cTZLGY.mWu1AW1qA8MCwWokVVZ/bD7PWEQvN+QJVlALwsui7eeHVPI6ORVYO6kXS0e0kY/d4dHYUVLJIo6CnRaFH9oAnZ2/NNWb0qN0MiJLAEX+oN1I6Tskh1Y4BA==","+tj7/iIVBMo8GHtz.DTE6+P9/EKmeW2YU7RdrcLvcAOpQwsu8n54k/y4qWyEuUSjkDMhDtccmoUL3RzU9N5qfSqrx7q1I2SgrWqNdJ1gAuZNAe+TG+nS6deNgnvHB5ms2kJDPRg==","9gYgB6/nL5wpjkRD.jbOAOcOI+hHptjXL7WQaWfZooIeiUD4VbjcIQ6teA7tW9+WwVcT8q29JhYgXBSUWYZcllGVNvK1kgwu/p2N7Qpdz4B+cjlJDi5lyHFkZwWlx/JBPcXV4wg==","r9b/u8yKnl+MUoUp.Y9oxzgngLkq86SiDYAF/GHQteqK8xFGd7zyhqgcvrTTIsP94SBlH5ZzsRZVGcCetKf2PrB+oju0GMEE8LTbpDLEvqssEMcK6sHypEPk0WY19a/ha4FVuYg==","JGfaoHtzuzQcvudX.vKJg3jjXx5uhXFhpu3gzvb5x9DnF+OCkVTiZxCz7IhnV8OiDDmhh99d+6R1QpljQqQnhiWlkZGi+gF0H0+aBsvrzxhVh9mVAbV36GN3tIGdr2TPMwp/tmA==","cdLKuD3czQXcR50F.55eNwg+iPY7MnNzttIyIymqO0cvfiJ9XuK3YPbRicSCKz/ZD8ahpEWCGJb0MkD0PPVgI2iNFHROjMhPiQ0Pqm0BypuQ03zdPvHHgbjNTg+Hx6IEPMBp1BhkO0LNvnQNDDQO5s1YNE8aWonwvy0I=","cZaxKxU4QPav8h+P.96qYQcta9KFIz6+gYUwZ8ZVIWyL6lJb+huR0hzO8Yd/mBaAX4TwAtmEq5CyQEBAy9TMbe7DxOy/1zrqppeoy2VCu3gLVOaOEFw5L5Ka8","yOzPDpHNYsv/vROS.O9NoXPm/KL3SY3yCqDNgSgCpV4OXpLwn9W1ncOaKqUVhG9vlbGpOp+mfzziRrt9h8bnRwvdWejoSa3hNjrBP45aY3IDcsqPXyLQ5gRxz","6EvP021srErqkElv.smkdiBR0VrgpVVWbqTi+H8iySFps9yp/U00+qMU0Hm36Bx6zaBed6w1upkm/4NS5iInbo9GPjFCNeNLfZyom4Xe71aII4LXwW7PUU7M2CkFUnMgwi92J4iK5t1rCT0EYvw==","obtMdYGiigY9fsSu.lnZh3XjXY89XKhc//gKNzR5KWzicJb5zwz3u1hj2s+K/0L0haD0MLsHu4SJMFc5wMuahjPBg30ULgqAgV3McthgY+QnPJ3CnV3jTRNfQJkHRcgBkB4AxDO6B8lt9D79IVw==","oM2eXNmOuwlRR1oX.kro9msO6gtuGzYCuKGfO9rk3J6kusemnonL8ewqjQ6righysqkhNS3jpcNaEkK2NUvEfOAP5Q+6hXvZK2UnEGs5StHr9VQgxCcKzbsuFM3qNg1I3L4YArcZCH8xAbOTCBw==","8CA3wuPi6VV6Uxqx.dMq+ONsV4syzfEfek6n0kmBanS2QskXraIqll91Pr6ja3J++cQLDJa3FDjKl/ZrX0oDs39+BXfH7Zm2Ow7QEmbU/1LBZT8TPT259e/+NPc4LqhEMG0wX2QHHcTw+qNpSPQ==","ewpeGHR/HvoWNM8C.KsA+n8a9at+GJ+Ynk8HF/PISQqKdGi42jjFTvCbpdCaTtbB6SPxCRISBLdZuoxLVyIZzFJf6V529d/RuMsA48bJrL7FrOVecTPMVHTbwDExWLX/hfh0TOh0zahOPpokzLXZbyWURl004wD31/FZvA0DO","+8+sVmi5G3X8bMNG.d8Ggre/I+SAGHcVJGsHbwn6ogTz6rQfJWJZpShEygmno06egfZ8jGj60uGllpQQsGzE1/fXUa0l+RxbBtykrO9PgXVCupz3gYl6BL6bWx/VJoy2HUqJmxzWRtQzWHzltFHy5ngPRzFMAPfU0FDNm2Pud","i+1jiZJLmhT5NcKx.6tiT1kap4PEcV2XI6BIIWxp3BvOXpx4ZQZe5KbzyYD9JBdHy0vbTb/nvTzHaAc9rRg8zZ2thNgyiPwaHb+Piz2YdJAK6qav12onWW4zjUwvDVeitA0uVTYnzwRJ0bsRGO1mA1tyTyU6ceW9VnwYS8uFo","1LQn1rK12XgCuccw.bE4Xm7XiaNcJP+lxeEX41i6XSCv8Z498UGrfOWuXtJEocl1GakOfV/yw2SL8XYBKs1Pdu+ojIqJnKVpnA92mq3Yp0/K7TaAqz8qrkxD0KG7wlZ/2T4O3X34ghTZ0OPT4vb9eHZ09Yw8BoD4T/ja/oK1Z","4aNpdOgYZQW/OPi0.MMxdxcERhWajNQ92hTBx6gATCO+IxAESLh9my3cbHGu3Lr8PybXC44U9o0EIcFecfqGyngDEkxBO93UaZ/4AVA8DikiM/tI=","zf2aP8JvSGxptJ+V.PgPdwTCO5ML0ni7bYRgr+DB9uLNHixovkx2ciTZi3WAEOehT39BCu96u+a7extqCrLfDOyYwaWC2dshSil530s78nBCV8xk=","qQ/BzK2dOXH7G4nZ.Xo2fs9nCsh17t9RyyxSkUeIVP1r3+tPSC13ud9j7tIGhElb8ee2nmB4qhhbS3AUxzIGR7O2Wbed/Vo7brZVBludiTGM6PzM=","ZVs3OFWsDfZaZ6ga.qD3X2xWAAtoTkSgnQQfcdX2xXbQeRBtPpWvg2v/OCWM4sodJ/rPsZstCOHQ4M1+2Fre625aktLtb5fcMZYL0cK+0VNfGBuU="];
 const cacheSecretos = new Map();
 const normSecreto = (t) => String(t || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9Ñ]/g, '');
 const deB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -226,7 +240,7 @@ function encenderEstrellas(v) {
 }
 
 function lluvia(tipo) {
-  const figuras = { nutria: ['🦦', '♥', '🦦'], pinguino: ['🐧', '♥', '🐧'] }[tipo] || ['♥', '✦', '♡'];
+  const figuras = { nutria: ['🦦', '♥', '🦦'], pinguino: ['🐧', '♥', '🐧'], beso: ['💋', '♥', '💋'], dos: ['💋', '♥', '✦'] }[tipo] || ['♥', '✦', '♡'];
   for (let i = 0; i < 22; i++) {
     const s = document.createElement('span');
     s.className = 'cae';
@@ -240,6 +254,21 @@ function lluvia(tipo) {
   }
 }
 const lluviasHechas = new Set();
+const besoVisto = new Set();
+let llamarHasta = 0;
+
+// Cuando los dos marcaron el ♡: se muestra una sola vez por sala.
+function celebrar(dos, codigo) {
+  const clave = 'ahorcado-dos-' + codigo;
+  if (localStorage.getItem(clave)) return;
+  localStorage.setItem(clave, '1');
+  lluvia('dos'); setTimeout(() => lluvia('dos'), 1200);
+  const capa = document.createElement('div');
+  capa.className = 'capa-dos';
+  capa.innerHTML = `<div><div class="grande">💋</div><p>${esc(dos.frase)}</p><small>toca para cerrar</small></div>`;
+  capa.onclick = () => capa.remove();
+  document.body.appendChild(capa);
+}
 let ochoDesde = 0;
 let corazonEnMano = false;
 let clicsHorca = [];
@@ -311,7 +340,7 @@ function salir(msg) {
 // ---------- vistas ----------
 const logo = (sub = true) => `
   <div class="logo">
-    <h1>Ahorcado de <span>preguntas</span></h1>
+    <h1>El ahorcado de <span>Claudio</span></h1>
     ${sub ? '<p>Uno pregunta, el otro responde en secreto… y la respuesta se adivina jugando al ahorcado.</p>' : ''}
   </div>`;
 
@@ -396,6 +425,7 @@ function vistaJuego() {
   const nombreOtro = esc(e.jugadores[otro].nombre);
   const yoPregunto = r.preguntador === yo;
   const fin = r.estado === 'ganada' || r.estado === 'perdida';
+  let especial = null, intento = null;
 
   const chip = (i) => {
     const j = e.jugadores[i];
@@ -446,8 +476,8 @@ function vistaJuego() {
     }).join('');
 
     let resultado = '';
-    const especial = fin ? secreto(r.respuesta) : null;
-    const intento = r.ultimoIntento ? secreto(r.ultimoIntento) : null;
+    especial = fin ? secreto(r.respuesta) : null;
+    intento = r.ultimoIntento ? secreto(r.ultimoIntento) : null;
     if (fin) {
       const gano = r.estado === 'ganada';
       const bien = gano === yoPregunto;
@@ -495,9 +525,21 @@ function vistaJuego() {
   }
   if (r.pregunta) secreto(r.pregunta); // por si alguien escribe la fecha como pregunta
 
+  // "beso" hace que el ♡ escondido llame la atención un rato
+  if ((especial && especial.t === 'beso') || (intento && intento.t === 'beso')) {
+    if (!besoVisto.has(e.numRonda)) { besoVisto.add(e.numRonda); llamarHasta = Date.now() + 12000; setTimeout(render, 12100); if (!especial) lluvia('beso'); }
+  }
+
+  // ♡ escondido: solo se revela si los dos lo marcan
+  const dos = e.llave ? secreto(e.llave) : null;
+  if (dos && dos.t === 'dos') celebrar(dos, e.codigo);
+  const marca = dos
+    ? `<button class="marca juntos" data-accion="nada" title="${esc(dos.frase)}">♥</button>`
+    : `<button class="marca ${e.miMarca ? 'puesta' : ''} ${Date.now() < llamarHasta ? 'llama' : ''}" data-accion="marca" aria-label="corazón">${e.miMarca ? '♥' : '♡'}</button>`;
+
   return `<div class="marcador">${chip(yo)}<div class="ronda-num">RONDA<b class="${ocho}">${e.numRonda}</b></div>${chip(otro)}</div>
     <div class="tarjeta">${cuerpo}</div>${historial}
-    <div class="barra"><button data-accion="salir">Salir de la partida</button></div>`;
+    <div class="barra">${marca}<button data-accion="salir">Salir de la partida</button></div>`;
 }
 
 function render() {
@@ -556,6 +598,7 @@ $app.addEventListener('click', (ev) => {
   if (a === 'idea') { const t = document.querySelector('[data-keep="pregunta"]'); t.value = b.dataset.texto; t.focus(); }
   if (a === 'copiar') navigator.clipboard.writeText(b.dataset.texto).then(() => aviso('Enlace copiado'), () => aviso('No se pudo copiar'));
   if (a === 'siguiente') accion({ tipo: 'siguiente' });
+  if (a === 'marca') accion({ tipo: 'marca', valor: !estado.miMarca });
   if (a === 'salir' && confirm('¿Salir de la partida?')) salir();
   if (a === 'crear-otra') { history.replaceState(null, '', location.pathname); location.reload(); }
 });
@@ -604,7 +647,7 @@ document.addEventListener('visibilitychange', () => {
   const r = estado && estado.ronda;
   const meToca = r && ((r.preguntador === estado.yo && ['preguntando', 'adivinando'].includes(r.estado))
     || (r.preguntador !== estado.yo && r.estado === 'respondiendo'));
-  document.title = document.hidden && meToca ? '¿sigues ahí? 👀' : 'Ahorcado de preguntas';
+  document.title = document.hidden && meToca ? '¿sigues ahí? 👀' : 'El ahorcado de Claudio';
 });
 
 if (sesion) conectar();

@@ -11,6 +11,9 @@ const PUERTO = Number(process.env.PORT) || 3000;
 const MAX_FALLOS = 6;
 const INACTIVIDAD_MS = 3 * 60 * 60 * 1000; // se borra una sala tras 3 h sin uso
 const HTML = path.join(__dirname, 'public', 'index.html');
+// Clave que solo se entrega cuando los dos jugadores marcan lo mismo (variable de entorno o archivo local).
+const CLAVE_DOS = process.env.CLAVE_DOS
+  || (fs.existsSync(path.join(__dirname, 'clave-dos.txt')) ? fs.readFileSync(path.join(__dirname, 'clave-dos.txt'), 'utf8').trim() : '');
 
 const salas = new Map();
 
@@ -72,6 +75,13 @@ function accion(sala, jugadorId, d) {
   if (!r) return 'Espera a que entre el otro jugador';
   const soyQuienPregunta = yo === sala.turno;
   let t;
+
+  // Marca privada: el otro nunca sabe si la pusiste, salvo que los dos la pongan.
+  if (d.tipo === 'marca') {
+    if (!sala.coinciden) sala.jugadores[yo].marca = !!d.valor;
+    if (sala.jugadores.every((j) => j.marca)) sala.coinciden = true;
+    return null;
+  }
 
   switch (d.tipo) {
     case 'pregunta':
@@ -141,6 +151,8 @@ function vista(sala, jugadorId) {
     })),
     historial: sala.historial.slice(-6).reverse(),
     ronda: null,
+    miMarca: !!sala.jugadores[yo]?.marca,
+    llave: sala.coinciden ? CLAVE_DOS : null,
   };
   const r = sala.ronda;
   if (!r) return v;
@@ -209,7 +221,7 @@ function leerJSON(req) {
 }
 
 function nuevoJugador(nombre) {
-  return { id: nuevoId(), nombre: limpiar(nombre, 20) || 'Jugador', puntos: 0, conexiones: new Set() };
+  return { id: nuevoId(), nombre: limpiar(nombre, 20) || 'Jugador', puntos: 0, marca: false, conexiones: new Set() };
 }
 
 const servidor = http.createServer(async (req, res) => {
