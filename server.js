@@ -110,11 +110,13 @@ function revisar(sala) {
   const pregunta = sala.jugadores[sala.turno];
   const responde = sala.jugadores[1 - sala.turno];
   (r.estado === 'ganada' ? pregunta : responde).puntos++;
-  // Pierde quien se ahorcó, o quien respondió si le adivinaron
   subirCalor(sala, 10); // cada ronda jugada calienta el termómetro
-  const para = r.estado === 'ganada' ? 1 - sala.turno : sala.turno;
-  const picante = !!sala.jugadores[para].debePicante;
-  r.reto = { para, texto: elegirReto(sala, para), picante, pasado: false };
+  // El reto solo sale si quien adivinaba se ahorcó.
+  if (r.estado === 'perdida') {
+    const para = sala.turno;
+    const picante = !!sala.jugadores[para].debePicante;
+    r.reto = { para, texto: elegirReto(sala, para), picante, pasado: false };
+  }
   sala.historial.push({
     quien: pregunta.nombre,
     pregunta: r.pregunta,
